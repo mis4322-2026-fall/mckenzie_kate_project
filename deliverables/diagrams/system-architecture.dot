@@ -7,6 +7,7 @@ digraph G {
  browser [label="BROWSER\nHTML, CSS and Django templates",fillcolor="#DBEAFE"];
  django [label="DJANGO BACKEND\nURLs → Views → Forms\nAuthentication and session checks",fillcolor="#DCFCE7",color="#15803D"];
  tmdb [label="TMDb API\nPopular movies, search, genres, details,\nratings, recommendations and poster references",fillcolor="#F3E8FF",color="#7E22CE"];
+ cache [label="DJANGO CACHE\nOfficial genre IDs and names\n24-hour lifetime",shape=cylinder,style=filled,fillcolor="#FFF7ED",color="#C2410C"];
  db [label="SQLite DATABASE\nUsers, sessions, personal watchlist entries\nSaved TMDb IDs and title snapshots",shape=cylinder,style=filled,fillcolor="#FFF7ED",color="#C2410C"];
  browser -> django [label="Page / form requests"];
  django -> browser [label="HTML / messages"];
@@ -14,5 +15,7 @@ digraph G {
  tmdb -> django [label="Movie data / errors"];
  django -> db [label="Account / watchlist queries"];
  db -> django [label="Local saved records"];
- {rank=same; tmdb; db;}
+ django -> cache [label="Read / refresh genre catalog"];
+ cache -> django [label="Cached IDs / names"];
+ {rank=same; tmdb; cache; db;}
 }

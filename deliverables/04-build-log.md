@@ -71,3 +71,39 @@ Pending. Explain how the management command and later Django views can share the
 ### Open issues
 
 Full AC-43 and the planned TMDb terms/attribution review remain open.
+
+## INC-04: Genre validation and caching checkpoint
+
+### Requirements
+
+Implement the backend portion of FR-16 and FR-04. Cover AC-35 validation, the ALL matching rule from AC-34, and the genre catalog and discovery failure paths from AC-40. The Browse by Genre interface and Surprise Me remain pending.
+
+### Changes
+
+The genre workflow uses the existing TMDb service to retrieve official IDs and names. Django's local-memory cache stores a catalog per language for 24 hours. The first access after expiry refreshes it. An unavailable or empty catalog produces a retry message when a refresh is needed, and the next access retries TMDb.
+
+Django validates all submitted IDs against the catalog, requires a selection, and removes duplicate IDs. Discovery sends a comma-separated `with_genres` parameter and checks each result for every selected genre. Discovery errors and successful empty results are handled separately. The existing website routes, templates, authentication and database schema are preserved. The design now documents the validation and cache lifecycle and shows the genre path in the architecture and user-flow diagrams.
+
+### How to run and demonstrate
+
+Run `.venv/bin/python manage.py test movies.test_genres --verbosity 2` from the project root. The tests simulate repeated genre parameters, advance the cache clock by 24 hours without waiting, and simulate API outages without credentials. With local credentials configured, `.venv/bin/python manage.py check_tmdb` checks the existing live genre and popular endpoints.
+
+### Checks and actual results
+
+December 2, 2026.
+
+| Check | Actual result |
+|---|---|
+| `.venv/bin/python manage.py test --verbosity 2` | 17 passed. Eight existing authentication tests and nine new genre tests. |
+| Genre validation and matching | Single and repeated selections passed. Missing, malformed and unknown IDs stopped discovery. Only the movie with both selected genres was returned in the controlled multi-genre scenario. |
+| Cache and API failure behavior | Cached records were reused through second 86,399 and refreshed on access at second 86,400. Tests covered language separation, failed refresh and retry, HTTP 503, timeout, malformed JSON or records, empty catalog, discovery failure and empty results. |
+| Django check and migration consistency | No system-check issues and no migration changes. All existing migrations were already applied. |
+| Live `check_tmdb` with network access | Both endpoints returned HTTP 200. TMDb returned 19 genre records and 20 popular movie records. Discovery was verified with controlled responses. |
+
+### Student explanation
+
+Pending. Explain where the official genre IDs come from, why Django validates each submitted ID even when the future interface lists valid choices, what happens on the first access after expiry, and how the discovery query and result check enforce ALL matching.
+
+### Open issues
+
+Browse by Genre UI, recommendations, Surprise Me, and browser verification for those features remain pending. Full browse acceptance and live Discover Movies verification under AC-43 remain open.

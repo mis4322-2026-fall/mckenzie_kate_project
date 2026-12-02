@@ -16,7 +16,11 @@ digraph G {
  home [label="Protected Dashboard\nPopular movies",fillcolor="#DBEAFE"];
  choice [label="Choose an action",shape=diamond,style=filled];
  search [label="Search Movies\nEnter title"];
- browse [label="Browse Genres\nMatch ALL"];
+ browse [label="Browse Genres\nSubmit one or more IDs"];
+ genre_catalog [label="Read official genre catalog\nRefresh from TMDb on cache miss"];
+ genre_valid [label="Catalog available\nand every ID valid?",shape=diamond,style=filled];
+ genre_error [label="Show selection or service error\nAllow retry",fillcolor="#FFF7ED",color="#C2410C"];
+ genre_all [label="Discover with ALL selected genres"];
  random [label="Surprise Me\nRandom candidate"];
  watch [label="My Watchlist\nMy entries only"];
  logout [label="Log Out\nEnd session"];
@@ -44,7 +48,11 @@ digraph G {
  session -> home -> choice;
  {rank=same; search; browse; random; watch; logout;}
  choice -> search; choice -> browse; choice -> random; choice -> watch; choice -> logout;
- search -> request; browse -> request; random -> request;
+ search -> request; random -> request;
+ browse -> genre_catalog -> genre_valid;
+ genre_valid -> genre_error [label="No"];
+ genre_valid -> genre_all [label="Yes"];
+ genre_all -> request;
  request -> found;
  found -> missing [label="No"];
  found -> results [label="Yes"];

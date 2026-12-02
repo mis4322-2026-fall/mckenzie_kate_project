@@ -80,3 +80,24 @@ def get_movie_genres(*, language="en-US"):
 def get_popular_movies(*, language="en-US", page=1):
     """Return one page of TMDb popular movie records in provider order."""
     return _get_records("/3/movie/popular", "results", "title", language=language, page=page)
+
+
+def discover_movies_with_genres(genre_ids, *, language="en-US", page=1):
+    """Request one page using TMDb's comma-separated AND filter."""
+    movies = _get_records(
+        "/3/discover/movie",
+        "results",
+        "title",
+        with_genres=",".join(map(str, genre_ids)),
+        language=language,
+        page=page,
+    )
+    selected = set(genre_ids)
+    matches = []
+    for movie in movies:
+        movie_genres = movie.get("genre_ids")
+        if not isinstance(movie_genres, list) or any(type(value) is not int for value in movie_genres):
+            raise TMDbError("TMDb returned invalid movie genre IDs.")
+        if selected.issubset(movie_genres):
+            matches.append(movie)
+    return matches

@@ -17,12 +17,15 @@ flowchart LR
     Browser["Browser<br/>HTML, CSS and Django templates"]
     Django["Django backend<br/>URLs, views and forms<br/>Authentication and session checks"]
     TMDb["TMDb API<br/>Popular movies, search, genres, details,<br/>ratings, recommendations and poster references"]
+    Cache[("Django cache<br/>Official movie genre IDs and names<br/>24-hour lifetime")]
     SQLite[("SQLite database<br/>Users, sessions and private watchlists<br/>Saved TMDb IDs and title snapshots")]
 
     Browser -->|"Page and form requests"| Django
     Django -->|"Rendered HTML and messages"| Browser
     Django -->|"Authenticated API requests"| TMDb
     TMDb -->|"Movie data or API errors"| Django
+    Django -->|"Read and refresh genre catalog"| Cache
+    Cache -->|"Cached IDs and names"| Django
     Django -->|"Account and watchlist queries"| SQLite
     SQLite -->|"Account, session and saved-entry records"| Django
 
@@ -33,7 +36,7 @@ flowchart LR
     class Browser frontend;
     class Django backend;
     class TMDb external;
-    class SQLite database;
+    class Cache,SQLite database;
 ```
 
 Django checks requests/login and returns HTML/CSS pages. TMDb supplies movies and posters; SQLite stores accounts, sessions and private watchlists. Saved titles remain available during API outages, but discovery may not.
@@ -94,7 +97,7 @@ Welcome, registration and login are public; all other pages require login. GET r
 | FR-01 | `/accounts/logout/` | POST logout | Session/CSRF | Welcome; session ended |
 | FR-09, FR-12 | `/dashboard/` | GET popular movies | API response | `dashboard.html`; cards/navigation |
 | FR-10, FR-04 | `/movies/search/?q=...` | GET search | Trim; nonblank, max 200 characters | `movies/search.html`; results/message |
-| FR-16, FR-04 | `/movies/browse/?genre=...` | GET browse | One or more valid IDs; ALL matching | `movies/browse.html`; results/message |
+| FR-16, FR-04 | `/movies/browse/?genre=...` | GET browse | Repeated `genre` values; validate every ID against the cached TMDb catalog; ALL matching | `movies/browse.html`; results/message |
 | FR-11, FR-04 | `/movies/surprise/` | GET random/Try Again | Valid candidate set | Details or `movies/surprise.html` message |
 | FR-03, FR-12 | `/movies/<tmdb_id>/` | GET details | Valid movie ID | `movies/detail.html`; fields, Save/related controls |
 | FR-10 | `/movies/<tmdb_id>/recommendations/` | GET related movies | Valid ID | `movies/recommendations.html` |
@@ -137,7 +140,11 @@ flowchart TD
 
     subgraph Discovery["2. Movie discovery and details"]
         WF_search["Search Movies<br/>Enter title"]
-        WF_browse["Browse Genres<br/>Match ALL selected genres"]
+        WF_browse["Browse Genres<br/>Submit one or more IDs"]
+        WF_genres["Read official genre catalog<br/>Refresh from TMDb on cache miss"]
+        WF_genre_valid{"Catalog available<br/>and every ID valid?"}
+        WF_genre_error["Show selection or service error<br/>Allow retry"]
+        WF_all["Discover with ALL selected genres"]
         WF_random["Surprise Me<br/>Random candidate"]
         WF_request["Django retrieves movies from TMDb"]
         WF_found{"Request succeeds<br/>and results available?"}
@@ -151,7 +158,9 @@ flowchart TD
         WF_back(["Return to dashboard"])
 
         WF_search --> WF_request
-        WF_browse --> WF_request
+        WF_browse --> WF_genres --> WF_genre_valid
+        WF_genre_valid -->|"No"| WF_genre_error
+        WF_genre_valid -->|"Yes"| WF_all --> WF_request
         WF_random --> WF_request
         WF_request --> WF_found
         WF_found -->|"No"| WF_missing
@@ -188,9 +197,9 @@ flowchart TD
     classDef decision fill:#f8fafc,stroke:#475569,color:#0f172a;
     classDef error fill:#fff7ed,stroke:#c2410c,color:#7c2d12;
     classDef key fill:#ecfdf5,stroke:#15803d,color:#14532d;
-    class WF_login,WF_register,WF_validate,WF_welcome,WF_search,WF_browse,WF_random,WF_request,WF_results,WF_details,WF_save,WF_related,WF_again,WF_watch,WF_remove,WF_logout process;
-    class WF_account,WF_valid,WF_choice,WF_found,WF_next,WF_wa decision;
-    class WF_error,WF_missing error;
+    class WF_login,WF_register,WF_validate,WF_welcome,WF_search,WF_browse,WF_genres,WF_all,WF_random,WF_request,WF_results,WF_details,WF_save,WF_related,WF_again,WF_watch,WF_remove,WF_logout process;
+    class WF_account,WF_valid,WF_choice,WF_genre_valid,WF_found,WF_next,WF_wa decision;
+    class WF_genre_error,WF_error,WF_missing error;
     class WF_start,WF_session,WF_home,WF_end,WF_open,WF_back key;
 ```
 
@@ -219,6 +228,16 @@ Create local demo accounts with interactive Django tools, then ordinary fictiona
 | TMDb/images | Popular/search/genres/details/related movies/posters | [API](https://developer.themoviedb.org/docs/getting-started), [Authentication](https://developer.themoviedb.org/docs/authentication-application), [Images](https://developer.themoviedb.org/docs/image-basics) | `TMDB_READ_ACCESS_TOKEN` | 10-second timeout, helpful errors, placeholders; fictional test responses |
 
 When a user searches or browses, the Django view validates the input and sends an HTTPS request through a shared TMDb helper. The helper reads the response, and the view passes movie information to a template. The browser receives a finished page, not the API credentials. Requests cover popular movies, title search, genres, details, recommendations and poster information.
+
+### Genre catalog and validation
+
+The backend calls the existing TMDb service for the official movie genre IDs and names. Django caches the catalog by language for 24 hours (86,400 seconds) using the local development server's in-memory cache. The first access after expiry, restart or eviction fetches the current catalog and starts a new 24-hour period. Each server process has its own cache. [TMDb Movie Genre List](https://developer.themoviedb.org/reference/genre-movie-list)
+
+The planned browse view reads repeated query parameters such as `?genre=35&genre=10751` and passes the values to the backend validator. A missing selection prompts the user to select a genre. Django checks every submitted value against the official cached IDs and rejects the entire selection if any ID is invalid. Valid values become integers, and duplicate IDs are removed.
+
+The backend sends validated IDs to Discover Movies as a comma-separated `with_genres` filter. TMDb treats commas as AND. Django also checks that every returned movie's genre list contains all selected IDs. [TMDb Discover Movies](https://developer.themoviedb.org/reference/discover-movie)
+
+A fresh cache entry supports validation during a catalog outage. If the cache needs refreshing and TMDb fails or returns an unusable catalog, Django reports that genres are temporarily unavailable and stops before discovery. The next access retries the fetch. Successful discovery with zero matches returns an empty list. Discovery failures return a separate temporary-unavailability message.
 
 The planned TMDb credential is a server-side read-access token stored in `TMDB_READ_ACCESS_TOKEN`. Keep it and Django's secret key out of templates, JavaScript, Git and error messages. Document environment setup during implementation.
 
@@ -249,7 +268,7 @@ The table is in implementation order: INC-01 → INC-02 → INC-03 → INC-06 �
 | INC-02 | Registration/automatic login | FR-08, FR-01, FR-09 | Form/session/layout | AC-15, AC-16; account AC-01 |
 | INC-03 | Popular/search/details/posters | FR-09, FR-10, FR-03, FR-12, FR-04, FR-01 | API helper/cards/details | AC-01, AC-20, AC-23, AC-28, AC-41; portions AC-07, AC-08, AC-17, AC-40, AC-43 |
 | INC-06 | Private watchlists | FR-06, FR-01, FR-03, FR-04, FR-09 | Model/migration/save/list/remove | AC-37–AC-39; watchlist portions AC-03, AC-07, AC-17, AC-40 |
-| INC-04 | Genres/recommendations | FR-16, FR-10, FR-03, FR-12, FR-04, FR-01 | Browse/related pages | AC-19, AC-21, AC-33–AC-36; portions AC-07, AC-08, AC-40, AC-43 |
+| INC-04 | Genres/recommendations | FR-16, FR-10, FR-03, FR-12, FR-04, FR-01 | Genre catalog cache, backend validation and ALL matching, then browse/related pages | AC-19, AC-21, AC-33–AC-36; portions AC-07, AC-08, AC-40, AC-43 |
 | INC-05 | Surprise Me/Try Again | FR-11, FR-03, FR-04, FR-01 | Random view/details | AC-24–AC-27; portions AC-07, AC-40 |
 
 **November 18:** Complete INC-01 before movie features. Prove valid login, invalid-login rejection, protected access, anonymous denial/redirect and logout ending access. Required screenshots: sign-in, protected page after login, and restricted access after logout. Use a runnable Django/SQLite project, not admin login alone.
@@ -268,8 +287,9 @@ Use fictional accounts and controlled API responses for repeatable Django tests.
 | AC-08, AC-20, AC-21 | Blank/unknown title; empty search, browse or related response | Submit requests | Blank input rejected before API call; appropriate no-results message; original details still accessible when recommendations are empty | Mocked form/view tests checking messages and calls |
 | AC-19, AC-23, AC-36 | Same-title IDs; recommendation A/B/B for selected A | Select each match and request related movies | Selected ID used; B appears once; A excluded; recommendations come from TMDb | Mocked request/result assertions and browser sequence |
 | AC-24, AC-25, AC-26 | A/B/C candidates, one candidate and empty set | Surprise Me/Try Again | One eligible movie or helpful empty message; another selection request; repeats allowed | Control random choice in tests; verify candidate membership and retry behavior |
-| AC-33, AC-34, AC-35 | Comedy; Comedy + Family; empty/invalid IDs | Browse each selection | A/B for Comedy, only B for both; invalid submission rejected before API call | Request-parameter and result tests; confirm live ALL semantics in AC-43 |
+| AC-33, AC-34, AC-35 | Comedy; Comedy + Family; empty/invalid IDs | Browse each selection | A/B for Comedy, only B for both; invalid submission rejected before the discovery API call | Validation, request-parameter and result tests; confirm live ALL semantics in AC-43 |
 | AC-37, AC-38, AC-39 | Two users independently save B | Save twice, restart, attempt cross-user access/removal, remove own entry, try GET mutation | One persistent save per user/movie; only owner's entry visible/removable; GET cannot mutate | Database/ownership/CSRF tests and same-database restart check |
+| AC-35, AC-40 (genre catalog) | Cached official catalog, elapsed 24 hours, and a failed refresh | Validate selections before and after expiry, then retry after failure | Fresh entries are reused; expired entries refresh on demand; failures produce a retry message | Django cache tests with simulated time and controlled API responses |
 | AC-40 | Timeout, authorization error, rate limit or malformed response; saved title exists | Request affected movie features and watchlist | Helpful service error without secrets; saved titles remain visible | Mocked failure tests; distinguish failure from empty data |
 | AC-43 | Secure, permitted TMDb setup | Live popular, search, details, recommendations and ALL-genres requests | Real responses render or honestly show empty data; endpoint behavior and attribution recorded | Separate live integration checklist; fictional responses cannot satisfy this check |
 
@@ -285,7 +305,7 @@ Run Django system/migration/feature checks and record actual results. Sample res
 | SQLite | A local database file is sufficient for course accounts and watchlists and does not require running another database server. User relationships and uniqueness rules support private, persistent saves. |
 | TMDb | Supplies movie information, posters and recommendations without preparing a CSV catalog or writing a ranking algorithm. The tradeoff is dependence on external access and changing data. |
 | API access and terms | Before API work, use [TMDb documentation](https://developer.themoviedb.org/docs/getting-started) to confirm credentials, costs, limits, attribution, image use and permitted title storage. If access is blocked, discuss the scope rather than silently change the source. |
-| Missing or changing information | Confirm rating scale and ALL-genre syntax; use timeouts/placeholders. Stable sample-response tests check local behavior; AC-43 checks live integration separately. |
+| Missing or changing information | Confirm rating scale; use timeouts/placeholders. TMDb documents comma-separated genre IDs for ALL matching. Stable sample-response tests check local behavior; AC-43 checks live integration separately. |
 | Watchlist privacy and duplicates | Set ownership from the session, filter queries by user, enforce unique saves and test access with two accounts. |
 | Schedule and review | Finish the November 18 foundation first; keep later features within the six increments. Confirm compatible Python/Django versions, inspect GitHub diagrams and record instructor feedback. No removed feature is restored. |
 
