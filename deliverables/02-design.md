@@ -140,7 +140,7 @@ flowchart TD
 
     subgraph Discovery["2. Movie discovery and details"]
         WF_search["Search Movies<br/>Enter title"]
-        WF_browse["Browse Genres<br/>Submit one or more IDs"]
+        WF_browse["Browse Genres<br/>Update selection automatically"]
         WF_genres["Read official genre catalog<br/>Refresh from TMDb on cache miss"]
         WF_genre_valid{"Catalog available<br/>and every ID valid?"}
         WF_genre_error["Show selection or service error<br/>Allow retry"]
@@ -233,9 +233,13 @@ When a user searches or browses, the Django view validates the input and sends a
 
 The backend calls the existing TMDb service for the official movie genre IDs and names. Django caches the catalog by language for 24 hours (86,400 seconds) using the local development server's in-memory cache. The first access after expiry, restart or eviction fetches the current catalog and starts a new 24-hour period. Each server process has its own cache. [TMDb Movie Genre List](https://developer.themoviedb.org/reference/genre-movie-list)
 
-The planned browse view reads repeated query parameters such as `?genre=35&genre=10751` and passes the values to the backend validator. A missing selection prompts the user to select a genre. Django checks every submitted value against the official cached IDs and rejects the entire selection if any ID is invalid. Valid values become integers, and duplicate IDs are removed.
+The browse view reads repeated query parameters such as `?genre=35&genre=10751` and passes the values to the backend validator. An empty selection shows popular movies. Django checks every submitted value against the official cached IDs and rejects the entire selection if any ID is invalid. Valid values become integers, and duplicate IDs are removed.
 
 The backend sends validated IDs to Discover Movies as a comma-separated `with_genres` filter. TMDb treats commas as AND. Django also checks that every returned movie's genre list contains all selected IDs. [TMDb Discover Movies](https://developer.themoviedb.org/reference/discover-movie)
+
+Home uses the first popular movie with a usable backdrop and displays up to six popular movies in TMDb order. Popular responses are cached by language and page for five minutes. Home is public, and the existing post-login landing route renders the same page with authenticated navigation. Browse and movie details require sign-in.
+
+On Browse by Genre, each toggle and Clear All request page one asynchronously. The browser cancels the previous request and checks the active request before applying results. The first results page shows up to 20 movies in a responsive poster grid. Load More requests the next page with the same validated genre selection or popular list and appends previously unseen TMDb movie IDs. Django uses the provider's page count, capped at 500, to show or hide the next-page link. A card opens a protected details page by TMDb ID. Home, Browse and details include TMDb credits.
 
 A fresh cache entry supports validation during a catalog outage. If the cache needs refreshing and TMDb fails or returns an unusable catalog, Django reports that genres are temporarily unavailable and stops before discovery. The next access retries the fetch. Successful discovery with zero matches returns an empty list. Discovery failures return a separate temporary-unavailability message.
 

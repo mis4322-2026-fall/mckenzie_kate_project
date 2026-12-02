@@ -1,0 +1,14 @@
+{% for movie in movies %}
+  <article class="movie-card" data-movie-id="{{ movie.id }}">
+    <a href="{% url 'movie_detail' movie.id %}{% if selection %}?{{ selection }}{% endif %}">
+      {% include "movies/poster.html" with lazy=True %}
+      <div class="movie-card-copy">
+        <h3>{{ movie.title }}</h3>
+        <div class="movie-meta">
+          <span>{{ movie.year|default:"Year unavailable" }}</span>
+          {% include "movies/rating.html" %}
+        </div>
+      </div>
+    </a>
+  </article>
+{% endfor %}

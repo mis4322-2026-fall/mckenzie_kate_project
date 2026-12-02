@@ -1,10 +1,15 @@
 import secrets
+from unittest.mock import patch
 from django.contrib.auth import SESSION_KEY, get_user_model
 from django.test import Client, TestCase
 from django.urls import reverse
 
 
 class AuthenticationTests(TestCase):
+    def setUp(self):
+        self.enterContext(patch("movies.views.tmdb.get_popular_page", return_value=([], False)))
+        self.enterContext(patch("movies.views.get_genre_choices", return_value=[]))
+
     @classmethod
     def setUpTestData(cls):
         cls.password = secrets.token_urlsafe(24)
@@ -14,7 +19,7 @@ class AuthenticationTests(TestCase):
         return (client or self.client).post(reverse("login"), {"username": self.user.username, "password": self.password})
 
     def test_public_welcome_and_login(self):
-        self.assertContains(self.client.get(reverse("welcome")), "Welcome to Movie Finder")
+        self.assertContains(self.client.get(reverse("welcome")), "Find your next")
         self.assertContains(self.client.get(reverse("login")), "csrfmiddlewaretoken")
 
     def test_anonymous_dashboard_redirects(self):
@@ -23,7 +28,7 @@ class AuthenticationTests(TestCase):
     def test_valid_login_opens_dashboard(self):
         self.assertRedirects(self.sign_in(), reverse("dashboard"))
         self.assertIn(SESSION_KEY, self.client.session)
-        self.assertContains(self.client.get(reverse("dashboard")), self.user.username)
+        self.assertContains(self.client.get(reverse("dashboard")), "Popular Movies")
 
     def test_invalid_credentials_do_not_grant_access(self):
         response = self.client.post(reverse("login"), {"username": self.user.username, "password": "incorrect"})

@@ -44,8 +44,14 @@ def validate_genre_ids(submitted_ids, *, language="en-US"):
 
 def discover_by_genres(submitted_ids, *, language="en-US", page=1):
     """Return movies from one TMDb page that contain every selected genre."""
+    movies, _ = discover_genre_page(submitted_ids, language=language, page=page)
+    return movies
+
+
+def discover_genre_page(submitted_ids, *, language="en-US", page=1):
+    """Validate a selection and return the matching movies and pagination flag."""
     genre_ids = validate_genre_ids(submitted_ids, language=language)
     try:
-        return tmdb.discover_movies_with_genres(genre_ids, language=language, page=page)
+        return tmdb.discover_movies_page(genre_ids, language=language, page=page)
     except tmdb.TMDbError as error:
         raise tmdb.TMDbError("Movie results are temporarily unavailable. Please try again later.") from error

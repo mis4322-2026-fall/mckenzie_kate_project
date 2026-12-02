@@ -1,0 +1,5 @@
+{% if movie.rating %}
+  <span class="movie-rating">TMDb {{ movie.rating }}/10</span>
+{% else %}
+  <span>Rating unavailable</span>
+{% endif %}

@@ -1,6 +1,6 @@
 # Movie Finder
 
-INC-01 provides a public welcome page, Django login, a protected dashboard, and CSRF-protected POST logout. Accounts and sessions use SQLite. Registration and movie features are planned in later increments.
+Movie Finder shows popular movies and the TMDb genre catalog on Home. Sign in to browse movies by genre or open movie details. Accounts and sessions use SQLite, and logout uses a CSRF-protected POST.
 
 ## macOS / Linux
 
@@ -26,11 +26,11 @@ py -3.14 -m venv .venv
 
 The account command creates an ordinary user and prompts for a password twice without displaying it. Choose a fictional username and a unique password; no credentials ship with the project. Optional admin access can be created with `manage.py createsuperuser` using the same interpreter.
 
-Open http://127.0.0.1:8000/. Log in, open the dashboard, log out, and visit http://127.0.0.1:8000/dashboard/ again to see the login restriction. Stop the server with Ctrl+C. SQLite data remains in ignored `db.sqlite3`.
+Open http://127.0.0.1:8000/. With TMDb configured, Home displays a movie backdrop, six popular movie cards, and genre links. Open a movie card or a genre link and sign in when prompted. On **Browse by Genre**, select Comedy, add Family, and watch the results update automatically. **Load More** appends the next page. **Clear All** restores page one of popular movies. Genre changes require JavaScript. Log out and revisit http://127.0.0.1:8000/movies/browse/ to see the login restriction. Stop the server with Ctrl+C. SQLite data remains in ignored `db.sqlite3`.
 
 ## Configuration
 
-These are local development settings (`DEBUG=True`, localhost only). No API token is needed for INC-01. Settings read `DJANGO_SECRET_KEY` from the process environment. If absent, a temporary random key is generated each process, so existing sessions may require login again after restarting. For stable sessions, set a private random key before running commands:
+These are local development settings (`DEBUG=True`, localhost only). The TMDb token is required for movie data. Authentication works without it. Settings read `DJANGO_SECRET_KEY` from the process environment. If absent, a temporary random key is generated each process, so existing sessions may require login again after restarting. For stable sessions, set a private random key before running commands:
 
 ```sh
 export DJANGO_SECRET_KEY='your-private-random-value'

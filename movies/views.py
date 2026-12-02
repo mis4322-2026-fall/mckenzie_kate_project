@@ -1,11 +1,119 @@
+import re
+from urllib.parse import urlencode
+
+from django import forms
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.shortcuts import render
+from django.views.decorators.http import require_safe
+
+from . import tmdb
+from .genres import discover_genre_page, get_genre_choices
 
 
+@require_safe
 def welcome(request):
-    return render(request, "welcome.html")
+    context = {}
+    try:
+        movies, _ = tmdb.get_popular_page()
+        popular = [movie_display(movie) for movie in movies]
+        context["movies"] = popular[:6]
+        context["featured"] = next((movie for movie in popular if movie["backdrop_url"]), None)
+    except tmdb.TMDbError:
+        context["popular_error"] = "Popular movies are temporarily unavailable."
+    try:
+        context["genres"] = get_genre_choices()
+    except tmdb.TMDbError as error:
+        context["genre_error"] = str(error)
+    return render(request, "welcome.html", context)
 
 
 @login_required
 def dashboard(request):
-    return render(request, "dashboard.html")
+    return welcome(request)
+
+
+@login_required
+@require_safe
+def browse(request):
+    submitted = request.GET.getlist("genre")
+    context = {"filtered": bool(submitted)}
+    status = 200
+    try:
+        context["genres"] = [
+            {**genre, "selected": str(genre["id"]) in submitted}
+            for genre in get_genre_choices()
+        ]
+    except tmdb.TMDbError as error:
+        context["genre_error"] = str(error)
+        status = 503
+        if submitted:
+            return render(request, "movies/browse.html", context, status=status)
+
+    try:
+        page = forms.IntegerField(min_value=1, max_value=tmdb.DISCOVER_PAGE_LIMIT).clean(
+            request.GET.get("page", "1")
+        )
+        if submitted:
+            movies, has_more = discover_genre_page(submitted, page=page)
+        else:
+            movies, has_more = tmdb.get_popular_page(page=page)
+        query = {"genre": list(dict.fromkeys(submitted))}
+        context["movies"] = [movie_display(movie) for movie in movies]
+        context["selection"] = urlencode(query, doseq=True)
+        if has_more:
+            context["next_query"] = urlencode({**query, "page": page + 1}, doseq=True)
+    except ValidationError as error:
+        context["error"] = error.messages[0]
+        status = 400
+    except tmdb.TMDbError:
+        context["error"] = "Movie results are temporarily unavailable. Please try again later."
+        status = 503
+    return render(request, "movies/browse.html", context, status=status)
+
+
+@login_required
+@require_safe
+def movie_detail(request, tmdb_id):
+    selection = urlencode({"genre": request.GET.getlist("genre")}, doseq=True)
+    context = {"selection": selection}
+    status = 200
+    try:
+        if tmdb_id == 0:
+            raise tmdb.TMDbNotFound()
+        movie = tmdb.get_movie_details(tmdb_id)
+        context["movie"] = movie_display(movie)
+        context["genres"] = [genre["name"] for genre in movie["genres"]]
+        overview = movie.get("overview")
+        context["description"] = overview.strip() if isinstance(overview, str) else ""
+    except tmdb.TMDbNotFound:
+        context["error"] = "This movie could not be found."
+        status = 404
+    except tmdb.TMDbError:
+        context["error"] = "Movie details are temporarily unavailable. Please try again later."
+        status = 503
+    return render(request, "movies/detail.html", context, status=status)
+
+
+def tmdb_image_url(path, size):
+    if isinstance(path, str) and re.fullmatch(r"/[A-Za-z0-9_-]+\.(jpg|png|webp)", path):
+        return f"https://image.tmdb.org/t/p/{size}{path}"
+    return ""
+
+
+def movie_display(movie):
+    release_date = movie.get("release_date")
+    year = release_date[:4] if isinstance(release_date, str) and re.fullmatch(
+        r"[0-9]{4}-[0-9]{2}-[0-9]{2}", release_date
+    ) else ""
+    rating = movie.get("vote_average")
+    votes = movie.get("vote_count")
+    rated = type(rating) in (int, float) and 0 <= rating <= 10 and votes != 0
+    return {
+        "id": movie["id"],
+        "title": movie["title"],
+        "poster_url": tmdb_image_url(movie.get("poster_path"), "w500"),
+        "backdrop_url": tmdb_image_url(movie.get("backdrop_path"), "w1280"),
+        "year": year,
+        "rating": f"{rating:.1f}" if rated else "",
+    }

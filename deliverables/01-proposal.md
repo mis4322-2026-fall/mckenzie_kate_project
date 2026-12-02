@@ -52,7 +52,7 @@ Title search, registration, and Surprise Me were already added in earlier revisi
 | FR-10 | Users can search TMDb by title, choose the intended movie from matches, and request related movies through an available TMDb movie-based recommendation feature. Recommendations exclude the selected movie and duplicate IDs. | Must |
 | FR-11 | Users can click Surprise Me to receive one randomly selected TMDb candidate movie and click Try Again to request another selection. Empty candidate sets and failures display a helpful message. | Must |
 | FR-12 | Dashboard/results/detail pages display TMDb posters when supplied, with meaningful alternative text and a local placeholder when an image is missing or cannot load. | Must |
-| FR-16 | Users can select one or multiple valid TMDb genres. Browse results must include every selected genre; empty selection prompts the user to select a genre. | Must |
+| FR-16 | Users can select one or multiple valid TMDb genres. Browse results update as selections change and include every selected genre. An empty selection displays popular movies. | Must |
 | FR-17 | Visitors can open a public welcome page with account-creation and login links without gaining access to protected movie-discovery pages. | Must |
 
 ### Requirement ID ledger
@@ -109,7 +109,7 @@ These are planned checks, not execution results. Controlled fictional API respon
 | AC-28 | FR-12 | Given one movie with a poster and another without one, or an image that fails to load | A supplied poster is displayed where available; otherwise a placeholder and meaningful alternative text keep the page usable. |
 | AC-33 | FR-16 | Given fictional responses for Comedy browsing containing A and B, when Comedy is selected | A and B appear without a rating or runtime threshold. |
 | AC-34 | FR-16 | Given Comedy and Family are selected and fictional movies A, B, and C, when genre browsing runs | Only B qualifies because it includes both genres; A and C do not. The request uses TMDb's documented all-genres behavior, to be verified during integration. |
-| AC-35 | FR-16, FR-04 | When no genre or an invalid genre identifier is submitted | A helpful validation message appears; an invalid browse request is not sent. |
+| AC-35 | FR-16, FR-04 | When all genres are cleared or an invalid genre identifier is submitted | Clearing genres shows the first page of popular movies. An invalid identifier shows a validation message and stops before the TMDb discovery request. |
 | AC-36 | FR-10 | Given title search returns A and B and the recommendation response for A contains B, when the user selects A and requests related movies | Both search matches are selectable and B is shown as an API-supplied recommendation, without custom storyline or history ranking. |
 | AC-37 | FR-06 | Given user One saves B twice, when the watchlist is reopened or the application restarts | Exactly one saved entry for B remains in user One's SQLite watchlist. |
 | AC-38 | FR-06, FR-01 | Given user One has saved B and user Two signs in, when user Two views their watchlist or attempts to remove One's entry by ID | One's entry is not shown or changed; an ownership check denies the attempted mutation. |

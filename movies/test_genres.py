@@ -31,30 +31,33 @@ class GenreTests(SimpleTestCase):
         self.assertEqual(validate_genre_ids(submitted.getlist("genre")), [35, 10751])
         fetch.assert_called_once_with(language="en-US")
 
-    @patch("movies.tmdb._get_records")
+    @patch("movies.tmdb._get_payload")
     def test_missing_selection_requires_a_genre_without_api_call(self, request):
         with self.assertRaisesMessage(ValidationError, "Select at least one movie genre."):
             discover_by_genres([])
         request.assert_not_called()
 
-    @patch("movies.tmdb._get_records", return_value=GENRES)
+    @patch("movies.tmdb._get_payload", return_value={"genres": GENRES})
     def test_invalid_selection_blocks_discovery(self, request):
         for invalid_id in ("999999", "-35", "", "Comedy", "35|10751", "35,10751"):
             with self.subTest(invalid_id=invalid_id):
                 with self.assertRaisesMessage(ValidationError, "Select only valid movie genres."):
                     discover_by_genres(["35", invalid_id])
-        request.assert_called_once_with("/3/genre/movie/list", "genres", "name", language="en-US")
+        request.assert_called_once_with("/3/genre/movie/list", language="en-US")
 
-    @patch("movies.tmdb._get_records")
+    @patch("movies.tmdb._get_payload")
     def test_discovery_requires_all_selected_genres(self, request):
         comedy = {"id": 1, "title": "Moonlight Picnic", "genre_ids": [35]}
         both = {"id": 2, "title": "Garden of Laughs", "genre_ids": [35, 10751]}
         family = {"id": 3, "title": "Family Trip", "genre_ids": [10751]}
-        request.side_effect = [GENRES, [comedy, both, family]]
+        request.side_effect = [
+            {"genres": GENRES},
+            {"results": [comedy, both, family], "page": 1, "total_pages": 1},
+        ]
 
         self.assertEqual(discover_by_genres(["35", "10751"]), [both])
         request.assert_called_with(
-            "/3/discover/movie", "results", "title", with_genres="35,10751",
+            "/3/discover/movie", with_genres="35,10751",
             language="en-US", page=1,
         )
 
@@ -128,9 +131,14 @@ class GenreTests(SimpleTestCase):
             self.assertEqual(validate_genre_ids(["35"]), [35])
         self.assertEqual(fetch.call_count, 3)
 
-    @patch("movies.tmdb._get_records")
+    @patch("movies.tmdb._get_payload")
     def test_discovery_failure_and_empty_results_are_distinct(self, request):
-        request.side_effect = [GENRES, TMDbError("Timeout"), [{"id": 1, "title": "Movie"}], []]
+        request.side_effect = [
+            {"genres": GENRES},
+            TMDbError("Timeout"),
+            {"results": [{"id": 1, "title": "Movie"}], "page": 1, "total_pages": 1},
+            {"results": [], "page": 1, "total_pages": 0},
+        ]
         for _ in range(2):
             with self.assertRaisesMessage(TMDbError, "Movie results are temporarily unavailable."):
                 discover_by_genres(["35"])

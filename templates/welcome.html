@@ -1,18 +1,44 @@
 {% extends "base.html" %}
-{% block body_class %}cinema-page welcome-page{% endblock %}
-{% block main_class %}cinema-main{% endblock %}
+{% load static %}
+{% block main_class %}home-main{% endblock %}
 {% block content %}
-<section class="glass-panel welcome-panel" aria-labelledby="welcome-heading">
-  <div class="panel-emblem" aria-hidden="true">▶</div>
-  <p class="eyebrow">A simpler movie night</p>
-  <h1 id="welcome-heading">Welcome to Movie Finder</h1>
-  <p class="panel-description">A place to discover your next movie and keep ideas for later.</p>
-  {% if user.is_authenticated %}
-  <a class="button" href="{% url 'dashboard' %}">Open dashboard <span aria-hidden="true">→</span></a>
-  {% else %}
-  <a class="button" href="{% url 'login' %}">Log in <span aria-hidden="true">→</span></a>
-  <p class="panel-footnote">Account creation is coming in the next increment. For now, use a locally created demonstration account.</p>
+<section class="home-hero" aria-labelledby="home-heading">
+  {% if featured %}
+    <img class="hero-backdrop" src="{{ featured.backdrop_url }}" alt="" fetchpriority="high">
   {% endif %}
+  <div class="home-hero-inner">
+    <h1 id="home-heading">Find your next<br>great movie.</h1>
+    <a class="button hero-button" href="{% url 'browse' %}">Browse by Genre <span aria-hidden="true">→</span></a>
+    {% if featured %}
+      <a class="hero-credit" href="{% url 'movie_detail' featured.id %}">{{ featured.title }} <span aria-hidden="true">↗</span></a>
+    {% endif %}
+  </div>
 </section>
-<p class="cinema-caption">Find a story worth your evening.</p>
+<div class="home-content">
+  <section class="home-section" aria-labelledby="popular-heading">
+    <div class="home-section-heading">
+      <h2 id="popular-heading">Popular Movies</h2>
+      {% if movies %}<a href="{% url 'browse' %}#results-heading">View all <span aria-hidden="true">→</span></a>{% endif %}
+    </div>
+    {% if movies %}
+      <div class="movie-grid home-movies">{% include "movies/cards.html" %}</div>
+    {% else %}
+      <p class="movie-muted">{{ popular_error|default:"No popular movies are available yet." }}</p>
+    {% endif %}
+  </section>
+  <section class="home-section" aria-labelledby="explore-heading">
+    <div class="home-section-heading"><h2 id="explore-heading">Explore by Genre</h2></div>
+    {% if genres %}
+      <div class="genre-tiles">
+        {% for genre in genres %}
+          <a href="{% url 'browse' %}?genre={{ genre.id }}">{{ genre.name }} <span aria-hidden="true">↗</span></a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="movie-muted">{{ genre_error }}</p>
+    {% endif %}
+  </section>
+  {% include "movies/credits.html" %}
+</div>
+<script src="{% static 'movies/browse.js' %}?v=2" defer></script>
 {% endblock %}

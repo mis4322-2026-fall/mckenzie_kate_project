@@ -1,0 +1,6 @@
+<div class="movie-poster">
+  <span>Poster unavailable</span>
+  {% if movie.poster_url %}
+    <img src="{{ movie.poster_url }}" alt="" width="500" height="750"{% if lazy %} loading="lazy"{% endif %}>
+  {% endif %}
+</div>

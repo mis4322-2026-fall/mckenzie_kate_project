@@ -7,16 +7,23 @@ import ssl
 from urllib.parse import urlencode
 
 import truststore
+from django.core.cache import cache
 
 
 TIMEOUT_SECONDS = 10
+DISCOVER_PAGE_LIMIT = 500
+DISCOVER_PAGE_SIZE = 20
 
 
 class TMDbError(Exception):
     """A configuration, connection, or response error safe to display."""
 
 
-def _get_records(path, collection, label_field, **params):
+class TMDbNotFound(TMDbError):
+    """TMDb could not find the requested resource."""
+
+
+def _get_payload(path, **params):
     token = os.environ.get("TMDB_READ_ACCESS_TOKEN", "").strip()
     if not token:
         raise TMDbError("Set TMDB_READ_ACCESS_TOKEN before requesting movie data.")
@@ -38,6 +45,8 @@ def _get_records(path, collection, label_field, **params):
         status = response.status
         if status in (401, 403):
             raise TMDbError(f"TMDb denied access (HTTP {status}). Check the read access token.")
+        if status == 404:
+            raise TMDbNotFound("TMDb could not find the requested resource.")
         if status == 429:
             raise TMDbError("TMDb rate limit reached (HTTP 429). Try again later.")
         if status != 200:
@@ -52,13 +61,23 @@ def _get_records(path, collection, label_field, **params):
     finally:
         connection.close()
 
-    records = payload.get(collection) if isinstance(payload, dict) else None
+    if not isinstance(payload, dict):
+        raise TMDbError("TMDb returned an invalid response.")
+    return payload
+
+
+def _records(payload, collection, label_field):
+    records = payload.get(collection)
     if not isinstance(records, list):
         raise TMDbError(f"TMDb response is missing the {collection} list.")
     for record in records:
         if not _has_identity(record, label_field):
             raise TMDbError(f"TMDb returned an invalid entry in {collection}.")
     return records
+
+
+def _get_records(path, collection, label_field, **params):
+    return _records(_get_payload(path, **params), collection, label_field)
 
 
 def _has_identity(record, label_field):
@@ -82,22 +101,64 @@ def get_popular_movies(*, language="en-US", page=1):
     return _get_records("/3/movie/popular", "results", "title", language=language, page=page)
 
 
+def get_popular_page(*, language="en-US", page=1):
+    """Return a cached page of popular movies and its pagination flag."""
+    key = f"tmdb:popular-page:{language}:{page}"
+    cached = cache.get(key)
+    if cached is not None:
+        return cached
+
+    payload = _get_payload("/3/movie/popular", language=language, page=page)
+    movies = _records(payload, "results", "title")
+    has_more = _has_next_page(payload, movies, page)
+    unique_movies = {}
+    for movie in movies:
+        unique_movies.setdefault(movie["id"], movie)
+    result = (list(unique_movies.values()), has_more)
+    cache.set(key, result, timeout=300)
+    return result
+
+
+def _has_next_page(payload, movies, page):
+    total_pages = payload.get("total_pages")
+    if (type(total_pages) is not int or total_pages < 0
+            or payload.get("page") != page or len(movies) > DISCOVER_PAGE_SIZE):
+        raise TMDbError("TMDb returned invalid movie pagination.")
+    return page < min(total_pages, DISCOVER_PAGE_LIMIT)
+
+
+def get_movie_details(movie_id, *, language="en-US"):
+    """Return the details of a single movie."""
+    movie = _get_payload(f"/3/movie/{movie_id}", language=language)
+    if not _has_identity(movie, "title") or movie["id"] != movie_id:
+        raise TMDbError("TMDb returned invalid movie details.")
+    _records(movie, "genres", "name")
+    return movie
+
+
 def discover_movies_with_genres(genre_ids, *, language="en-US", page=1):
-    """Request one page using TMDb's comma-separated AND filter."""
-    movies = _get_records(
+    """Return matching movies from one page, using TMDb's comma-separated AND filter."""
+    movies, _ = discover_movies_page(genre_ids, language=language, page=page)
+    return movies
+
+
+def discover_movies_page(genre_ids, *, language="en-US", page=1):
+    """Return matching movies and whether TMDb has a subsequent page."""
+    selected = set(genre_ids)
+    payload = _get_payload(
         "/3/discover/movie",
-        "results",
-        "title",
         with_genres=",".join(map(str, genre_ids)),
         language=language,
         page=page,
     )
-    selected = set(genre_ids)
-    matches = []
+    movies = _records(payload, "results", "title")
+    has_more = _has_next_page(payload, movies, page)
+
+    matches = {}
     for movie in movies:
         movie_genres = movie.get("genre_ids")
         if not isinstance(movie_genres, list) or any(type(value) is not int for value in movie_genres):
             raise TMDbError("TMDb returned invalid movie genre IDs.")
         if selected.issubset(movie_genres):
-            matches.append(movie)
-    return matches
+            matches.setdefault(movie["id"], movie)
+    return list(matches.values()), has_more

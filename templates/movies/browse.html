@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Browse by Genre | Movie Finder{% endblock %}
+{% block content %}
+<section class="genre-panel" aria-labelledby="browse-heading">
+  <h1 id="browse-heading">Browse by Genre</h1>
+  <p class="movie-muted">Every movie matches all the genres you select.</p>
+  {% if genres %}
+    <form method="get" action="{% url 'browse' %}" data-genre-form>
+      <fieldset class="genre-options">
+        <legend class="visually-hidden">Movie genres</legend>
+        {% for genre in genres %}
+          <label class="genre-option">
+            <input class="visually-hidden" type="checkbox" name="genre" value="{{ genre.id }}"{% if genre.selected %} checked{% endif %}>
+            <span><b aria-hidden="true"></b>{{ genre.name }}</span>
+          </label>
+        {% endfor %}
+      </fieldset>
+      <div class="browse-actions"><a href="{% url 'browse' %}" data-clear-genres>Clear All</a></div>
+      <noscript><p class="movie-muted">Enable JavaScript to update results as you select genres.</p></noscript>
+    </form>
+  {% else %}
+    <p class="movie-error" role="alert">{{ genre_error }}</p>
+    <a class="back-link" href="{{ request.get_full_path }}">Try Again</a>
+  {% endif %}
+</section>
+
+<section class="browse-results" aria-labelledby="results-heading" data-browse-results>
+  <div class="home-section-heading">
+    <h2 id="results-heading" tabindex="-1">{% if filtered %}Matching Movies{% else %}Popular Movies{% endif %}</h2>
+    <p class="results-status movie-muted" data-results-status role="status"></p>
+  </div>
+  <div data-result-content>
+    {% if error %}
+      <p class="movie-error" data-result-error role="alert">{{ error }}</p>
+    {% elif not movies %}
+      <p class="movie-muted" data-empty-results>{% if filtered %}No matching movies on this page. Try fewer genres or a different combination.{% else %}No popular movies are available on this page.{% endif %}</p>
+    {% endif %}
+    <div class="movie-grid" data-movie-grid>{% include "movies/cards.html" %}</div>
+    {% if next_query %}
+      <a class="button" data-load-more href="{% url 'browse' %}?{{ next_query }}#results-heading">Load More</a>
+    {% endif %}
+  </div>
+</section>
+{% include "movies/credits.html" %}
+<script src="{% static 'movies/browse.js' %}?v=2" defer></script>
+{% endblock %}

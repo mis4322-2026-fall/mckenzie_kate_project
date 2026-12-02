@@ -107,3 +107,44 @@ Pending. Explain where the official genre IDs come from, why Django validates ea
 ### Open issues
 
 Browse by Genre UI, recommendations, Surprise Me, and browser verification for those features remain pending. Full browse acceptance and live Discover Movies verification under AC-43 remain open.
+
+## INC-04: Browse by Genre review checkpoint
+
+### Requirements
+
+Implement the Browse by Genre portion of FR-16, protected access (FR-01), movie details and posters (FR-03 and FR-12), and helpful error states (FR-04). This checkpoint covers AC-21 and AC-33 through AC-35 for genre browsing, with related evidence for AC-07, AC-08, AC-40 and AC-43.
+
+### Changes
+
+Home and the signed-in landing route share a cinematic layout with a live TMDb backdrop, up to six popular movie cards, and links to preselected genres. Home cards open the protected details page by TMDb ID. Home, Browse by Genre, and details display TMDb attribution. Popular pages use a five-minute cache and the official genre catalog uses its existing 24-hour cache.
+
+Browse starts with popular movies. Selecting or deselecting a genre or using Clear All requests page one in the background. JavaScript cancels the previous request and checks whether a response is still current before showing its results. Django validates submitted IDs, sends their comma-separated AND filter to TMDb, and checks every discovery result for all selected IDs. Load More appends unseen movie IDs for the active filters or the popular list, up to TMDb's 500-page request limit. The SQLite schema is unchanged.
+
+### How to run and demonstrate
+
+Run `.venv/bin/python manage.py runserver` with the TMDb token configured. Open `http://127.0.0.1:8000/` and sign in with your existing account. Open a popular movie, return to Home, and select **Comedy** from **Explore by Genre**. Add **Family** and use **Load More**. Deselect Family, then use **Clear All** and check that the first page of popular movies returns. Enter `/movies/browse/?genre=99999` to demonstrate the invalid-ID error.
+
+### Checks and actual results
+
+December 2, 2026.
+
+| Check | Actual result |
+|---|---|
+| Live genre catalog | Authenticated HTTP 200 with 19 official movie genres. |
+| Live Discover Movies | Authenticated HTTP 200 for Comedy (35), page 1, and Comedy + Family (35, 10751), pages 1 and 2. Each response contained 20 movies. All 60 records in the raw API responses contained every requested genre ID. |
+| Live Movie Details | Authenticated HTTP 200 for Monsters, Inc. (585), the first movie from the live combined search's second page. Its genres included both Comedy and Family. |
+| Django automated suite | All 26 tests passed, including the 17 existing tests and nine new tests covering signed-in navigation, anonymous restrictions, single and multiple selections, page sizing and boundaries, duplicate IDs, invalid input, empty results, failure messages, movie details and missing information, and server-side credential handling. |
+| Earlier Chrome check with controlled responses | Passed genre toggle and retention checks. Load More showed a retry message for a failed fetch, appended the new movie on retry, skipped the duplicate from the next page, and hid after the final page. |
+| Django and repository checks | System check found no issues. Migration consistency reported no changes. The applied-migrations check, dependency check and `git diff --check` passed. |
+| Attribution | Verified TMDb's required notice and downloaded its approved short blue logo. The notice and logo appear in the credits on Browse by Genre and movie details. [TMDb API FAQ](https://developer.themoviedb.org/docs/faq) · [Logos and Attribution](https://www.themoviedb.org/about/logos-attribution) |
+| Redesigned homepage and browse in headless Chrome | Live TMDb backdrop and poster loaded. Six popular cards rendered and a card opened real details. The Comedy tile preselected the filter. Adding Family updated in place. Load More appended unique movies. Clear All restored popular page one even after a delayed older response completed. Home and Browse had no horizontal overflow at a 390px viewport. |
+| Redesign automated checks | All 26 tests passed. Updated coverage includes the homepage backdrop, popular cards, cache reuse, default popular pagination, and existing authentication, validation, and error paths. Django check, migration consistency, pip check, and diff check passed. |
+
+
+### Student explanation
+
+Pending. Explain how the browser sends repeated genre values, how Django uses the cached catalog to validate them, and how the comma-separated filter and server-side genre check enforce ALL matching. Describe how Load More identifies duplicates and how movie details use the same server-side TMDb connection.
+
+### Open issues
+
+The user reviewed and approved the revised design locally on December 2, 2026. AC-43 evidence here covers the live popular, genre catalog, Discover Movies, and details endpoints. Recommendations and Surprise Me remain future increments.

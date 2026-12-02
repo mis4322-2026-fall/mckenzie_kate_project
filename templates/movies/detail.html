@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% if movie %}{{ movie.title }}{% else %}Movie Details{% endif %} | Movie Finder{% endblock %}
+{% block content %}
+<div class="detail-nav">
+  <a class="back-link" href="{% url 'browse' %}{% if selection %}?{{ selection }}#results-heading{% endif %}">← Browse by Genre</a>
+  <a class="back-link" href="{% url 'welcome' %}">Home</a>
+</div>
+{% if movie %}
+  <article class="movie-detail">
+    {% include "movies/poster.html" %}
+    <div>
+      <h1>{{ movie.title }}</h1>
+      <div class="movie-meta">
+        {% if movie.year %}<span>{{ movie.year }}</span>{% endif %}
+        {% include "movies/rating.html" %}
+      </div>
+      <h2>Genres</h2>
+      <p class="movie-muted">{{ genres|join:", "|default:"Genres unavailable." }}</p>
+      <h2>Description</h2>
+      <p class="movie-muted">{{ description|default:"No description is available for this movie." }}</p>
+    </div>
+  </article>
+{% else %}
+  <h1>Movie Details</h1>
+  <p class="movie-error" role="alert">{{ error }}</p>
+{% endif %}
+{% include "movies/credits.html" %}
+<script src="{% static 'movies/browse.js' %}" defer></script>
+{% endblock %}
