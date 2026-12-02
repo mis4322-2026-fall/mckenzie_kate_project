@@ -42,7 +42,21 @@ PowerShell equivalent:
 $env:DJANGO_SECRET_KEY = 'your-private-random-value'
 ```
 
-Use a long randomly generated value; do not commit it. `.env.example` documents the name only; `.env` is not automatically loaded. SQLite, the virtual environment, and credentials are excluded from Git.
+Use a long randomly generated value; do not commit it. Django automatically loads the project-root `.env` file. Environment variables already set in the process take precedence. SQLite, the virtual environment, and credentials are excluded from Git.
+
+## TMDb connectivity checkpoint
+
+Install the pinned dependencies from `requirements.txt` using the setup commands above. `python-dotenv` loads the project-root `.env` file, and `truststore` uses the operating system's certificate store to verify the TMDb HTTPS connection.
+
+1. Sign in to TMDb and open [account API settings](https://www.themoviedb.org/settings/api). Request developer access for Movie Finder, describe the course project, and review the terms. Copy the **API Read Access Token** from the API settings. [TMDb authentication guide](https://developer.themoviedb.org/docs/authentication-application)
+2. Store the token as `TMDB_READ_ACCESS_TOKEN` in the project-root `.env` file. Use the token itself without a `Bearer` prefix. Git ignores this file. Run the connectivity check from the project directory.
+
+   ```sh
+   .venv/bin/python manage.py check_tmdb
+   ```
+
+   On Windows, use `.\.venv\Scripts\python.exe manage.py check_tmdb`.
+3. A passing check prints HTTP 200 for both endpoints, each with a positive count and a sample ID and name or title. Copy those results into the build log. A missing credential, request failure, malformed response or empty collection makes the command exit with an error.
 
 ## Checks
 

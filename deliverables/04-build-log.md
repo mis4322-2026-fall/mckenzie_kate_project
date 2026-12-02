@@ -35,3 +35,39 @@ Pending: Please explain the virtual environment, project versus app, SQLite stor
 ### Open issues
 
 Required screenshots and manual review remain pending; Deliverable 3 evidence is incomplete. FR-17's create-account link waits for INC-02 registration. Full FR-09/AC-01 and all-route AC-03 remain partial by design. Next increment: INC-02 registration and automatic login. No design scope or stable IDs were changed.
+
+## INC-03: TMDb connectivity checkpoint
+
+### Requirements
+
+Verify server-side TMDb access as a prerequisite for Browse by Genre (FR-16 / INC-04) and Surprise Me (FR-11 / INC-05). This checkpoint covers integration evidence for AC-40 and part of AC-43. Feature acceptance remains pending.
+
+### Changes
+
+Added a shared Python service for TMDb movie genres and one page of popular movie candidates. The service sends the environment token in an HTTPS Authorization header, uses a 10-second socket timeout, validates record IDs and names or titles, and reports configuration, network, HTTP and malformed-response errors. The Django command checks both endpoints and treats empty results as a failed connectivity checkpoint. The website still uses its existing templates, sign-in and sign-out flow, and SQLite schema.
+
+### How to run and demonstrate
+
+Follow the [README credential setup](../README.md#tmdb-connectivity-checkpoint), then run `.venv/bin/python manage.py check_tmdb` from the project root with the token available to that process. A pass prints HTTP 200, a positive count and a sample record for each endpoint.
+
+### Checks and actual results
+
+December 2, 2026.
+
+| Endpoint | Authenticated status | Count | Sample |
+|---|---|---:|---|
+| `/3/genre/movie/list` | HTTP 200 | 19 | Action (ID 28) |
+| `/3/movie/popular` | HTTP 200 | 20 | The Hunger Games: Sunrise on the Reaping (ID 1300968) |
+
+- The authenticated `manage.py check_tmdb` run with network access passed and verified IDs and names or titles for every returned record.
+- A local check using fictional HTTPS responses exercised both success paths, the bearer header, the 10-second timeout setting, connection cleanup, HTTP 401/429/503, invalid JSON, missing or malformed records, a timeout, and an empty list.
+- Django system check found no issues, the migration consistency check found no changes, and all eight existing authentication tests passed. `pip check` found no broken requirements. No browser check was run.
+- Git ignore checks confirmed that `.env` and `db.sqlite3` are ignored. `.env` is untracked, and the tracked `.env.example` contains only placeholders.
+
+### Student explanation
+
+Pending. Explain how the management command and later Django views can share the service, where the token comes from, and why an unauthenticated HTTP 401 confirms reachability while HTTP 200 with valid records confirms usable access.
+
+### Open issues
+
+Full AC-43 and the planned TMDb terms/attribution review remain open.
