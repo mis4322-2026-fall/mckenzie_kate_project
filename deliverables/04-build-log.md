@@ -148,3 +148,40 @@ Pending. Explain how the browser sends repeated genre values, how Django uses th
 ### Open issues
 
 The user reviewed and approved the revised design locally on December 2, 2026. AC-43 evidence here covers the live popular, genre catalog, Discover Movies, and details endpoints. Recommendations and Surprise Me remain future increments.
+
+## INC-05: Movie Roulette on Home
+
+### Requirements
+
+FR-11 adds random movie discovery to Home. FR-01 protects the spin endpoint, FR-03 provides the existing details destination, and FR-04 covers empty results and failures. The increment exercises AC-24 through AC-27 and the roulette portions of AC-07, AC-28, AC-40 and AC-43.
+
+### Changes
+
+Movie Roulette appears between Popular Movies and Explore by Genre. The hero retains the backdrop and headline, with the duplicate genre button removed. The spin endpoint uses the cached TMDb genre catalog and Discover Movies pages to choose from released, non-adult movies. Each spin samples two distinct genre IDs and two distinct page numbers between 1 and 5. Django excludes the previous result supplied by the browser and returns the selected movie with posters for the reel. JavaScript slows the reel to the selected poster, then displays the corresponding summary and details link. A spin can be retried after an empty response or service failure. The feature uses existing Django sessions and needs no new database tables.
+
+### How to run and demonstrate
+
+1. Configure TMDb as described in the README and run `.venv/bin/python manage.py runserver`.
+2. Visit `http://127.0.0.1:8000/` signed out. Scroll below Popular Movies and use **Log in to spin**.
+3. Select **Spin the Wheel** and compare the centered poster to the title in the summary. Choose **Spin Again**, then **View Movie Details**.
+4. Resize to a phone width and repeat. Log out, then request `/movies/roulette/spin/` directly to demonstrate the login redirect.
+
+### Checks and actual results
+
+| Check | Result on December 2, 2026 |
+|---|---|
+| Django checks and migrations | System check passed; migration consistency check reported no changes. |
+| All automated Django tests | 30 passed, including four new roulette tests. Covered page placement, authentication, input validation, sampling parameters, filtering, duplicate IDs, repeat exclusion, empty responses, and TMDb errors. |
+| Live TMDb integration | The connectivity command returned HTTP 200 for 19 genres and 20 popular movies. Chrome completed two consecutive live roulette spins, selecting Seven Samurai and Lupin the Third: Island of Assassins. The winning image loaded from TMDb and the existing details view opened. |
+| Chrome animation and responsiveness | Verified 2.5-second timing, faster early movement, center alignment within one pixel, and agreement between the centered poster ID, summary fields and details URL. A rapid double click issued one request. A second spin stayed on Home and landed on a different movie at 390 px with no page overflow. |
+| Chrome fallbacks | Verified sign-in gating, direct anonymous redirect, expired-session sign-in action, and a simulated HTTP 503 with retry controls and the previous result still available. With reduced motion, a controlled response rendered immediately and a failed image used the poster placeholder. |
+
+Final Deliverable 4 review on December 2, 2026. All 30 automated tests passed again. Django system checks, migration consistency, applied migrations, and dependency checks passed. The Chrome rerun verified live Home and details, genre selection and pagination, consecutive roulette spins, retry and session-expiry behavior, reduced motion, and 390 px layouts without horizontal overflow. The live TMDb command returned HTTP 200 for both endpoints. The credential review confirmed the configured secret values were absent from candidate files, `.env` and SQLite were ignored, and the bearer token stayed server-side in the automated details check.
+
+### Student explanation
+
+Explain how the authenticated browser request reaches Django, how Django filters the TMDb candidates, and why the centered poster, inline summary and details link refer to the same TMDb ID. Student explanation is pending review.
+
+### Open issues
+
+Kate approved the Movie Roulette functionality and website design for the Deliverable 4 checkpoint on December 2, 2026. Self-registration, title search, recommendations, and private watchlists remain planned. Trailers are outside the approved scope.

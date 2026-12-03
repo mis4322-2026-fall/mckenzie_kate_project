@@ -1,10 +1,16 @@
+import random
 import re
+from datetime import date
 from urllib.parse import urlencode
 
 from django import forms
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
+from django.http import JsonResponse
 from django.shortcuts import render
+from django.urls import reverse
+from django.utils import timezone
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
 from . import tmdb
@@ -18,6 +24,12 @@ def welcome(request):
         movies, _ = tmdb.get_popular_page()
         popular = [movie_display(movie) for movie in movies]
         context["movies"] = popular[:6]
+        today = timezone.localdate()
+        preview = [movie_display(movie) for movie in movies if roulette_eligible(movie, today)][:5]
+        if preview and len(preview) % 2 == 0:
+            preview.pop()
+        context["roulette_preview"] = preview
+        context["roulette_center"] = len(preview) // 2
         context["featured"] = next((movie for movie in popular if movie["backdrop_url"]), None)
     except tmdb.TMDbError:
         context["popular_error"] = "Popular movies are temporarily unavailable."
@@ -31,6 +43,59 @@ def welcome(request):
 @login_required
 def dashboard(request):
     return welcome(request)
+
+
+@never_cache
+@login_required
+@require_safe
+def roulette_spin(request):
+    try:
+        previous = forms.IntegerField(min_value=1, required=False).clean(request.GET.get("previous"))
+    except ValidationError:
+        return JsonResponse({"error": "Start a new spin by refreshing Home."}, status=400)
+
+    try:
+        genre_names = {genre["id"]: genre["name"] for genre in get_genre_choices()}
+        today = timezone.localdate()
+        candidates = {}
+        # Sample two distinct genres and two distinct pages from the first five.
+        genres = random.sample(list(genre_names), k=min(2, len(genre_names)))
+        for genre, page in zip(genres, random.sample(range(1, 6), k=len(genres))):
+            for movie in tmdb.get_roulette_page(genre, page, today):
+                if movie["id"] != previous and roulette_eligible(movie, today):
+                    candidates.setdefault(movie["id"], movie)
+    except tmdb.TMDbError:
+        return JsonResponse({"error": "Movie Roulette is temporarily unavailable. Please try again."}, status=503)
+
+    if not candidates:
+        return JsonResponse({"error": "No eligible movies turned up. Give it another spin."}, status=404)
+
+    movie = random.choice(list(candidates.values()))
+    selected = movie_display(movie)
+    overview = movie.get("overview")
+    selected.update(
+        genres=[genre_names[genre] for genre in movie["genre_ids"] if genre in genre_names],
+        description=overview.strip() if isinstance(overview, str) else "",
+        details_url=reverse("movie_detail", args=[movie["id"]]),
+    )
+    others = [candidate for candidate in candidates.values() if candidate["id"] != movie["id"]]
+    reel = [
+        movie_display(candidate)
+        for candidate in random.sample(others, k=min(10, len(others)))
+    ]
+    return JsonResponse({"movie": selected, "posters": reel})
+
+
+def roulette_eligible(movie, today):
+    release_date = movie.get("release_date")
+    if movie.get("adult") is not False or not isinstance(release_date, str):
+        return False
+    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", release_date):
+        return False
+    try:
+        return date.fromisoformat(release_date) <= today
+    except ValueError:
+        return False
 
 
 @login_required

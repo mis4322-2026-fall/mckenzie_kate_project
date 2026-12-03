@@ -21,7 +21,7 @@ The original purpose remains helping users choose a movie. The approach has chan
 | Movie source | Download TMDB 5000 CSV and filter imported SQLite movie records | Request movie information from TMDb; no CSV import or local discovery catalog |
 | Genre browsing | One genre with minimum rating and maximum runtime; release-year filtering later appeared in the design | One or multiple genres; every selected genre must match. No rating, runtime, or release-year filter |
 | Title search and recommendations | Local title matching and shared-genre recommendations; possible storyline keyword comparison | TMDb title search and an available movie-based recommendations feature; no custom similarity algorithm |
-| Dashboard | Links to discovery methods | Popular movies, title search, genre browsing, Surprise Me, and watchlist navigation |
+| Dashboard | Links to discovery methods | Popular movies, title search, genre browsing, Movie Roulette, and watchlist navigation |
 | Accounts and watchlists | Authentication already required; watchlist previously Later in the proposal and planned in the design | Registration and private persistent watchlists are Must requirements |
 | Random discovery | Random movie from SQLite | Random selection from a bounded set of movies returned by TMDb, not the entire TMDb catalog |
 | Details and media | Runtime required; optional trailers and streaming providers | Separate details page with poster, title, genres, rating, and description; runtime no longer required; trailers and streaming removed |
@@ -31,10 +31,10 @@ Title search, registration, and Surprise Me were already added in earlier revisi
 ## 3. Main user workflow
 1. Open the public welcome page. New users can create an account; returning users can log in.
 2. Register with a unique username and a confirmed password. Successful registration automatically authenticates the user and redirects to the protected dashboard; no separate login is required. Invalid registration or login displays helpful errors.
-3. Successful login opens the protected dashboard, showing popular movies, a search bar, genre browsing, a Surprise Me button, and watchlist navigation.
+3. Successful login opens the protected dashboard, showing popular movies, a search bar, genre browsing, Movie Roulette on Home, and watchlist navigation.
 4. Enter a title to receive matching movies from TMDb, or choose one or more genres to browse movies matching all selected genres.
 5. Open a movie's details page to view its poster, title, genres, numeric rating, and description. Choose related recommendations supplied by TMDb when available.
-6. Alternatively, click Surprise Me to receive one random movie from the available candidate set. Click Try Again for another selection request.
+6. On Home, click Spin the Wheel in Movie Roulette. The selected poster lands in the center and its movie summary appears below. Click Spin Again for a different pick or View Movie Details to open the details page.
 7. Save a movie to the personal watchlist, view saved titles, or remove a saved movie. Only the signed-in user's entries are visible or changeable through application pages.
 8. If information cannot be retrieved or nothing matches, read the explanatory message and try again or return to the dashboard. A missing poster or description must not break the page.
 9. Log out through a secure POST action. Protected pages require login again, while the welcome page remains public.
@@ -48,9 +48,9 @@ Title search, registration, and Surprise Me were already added in earlier revisi
 | FR-06 | Signed-in users can save movies, view their private watchlist, and remove their own saved entries. Saved entries persist in SQLite, and duplicate saves do not create duplicate entries. | Must |
 | FR-07 | TV-show discovery and additional interface polish may be considered after the required movie application is complete. | Later |
 | FR-08 | New users can register with a unique username and a password entered identically twice. Invalid registration shows helpful errors; successful registration automatically authenticates the user through Django and redirects to the protected dashboard. | Must |
-| FR-09 | Successful login opens a dashboard displaying TMDb popular movies, a title-search bar, genre browsing, Surprise Me, and watchlist navigation. Users can return to the dashboard from application pages. | Must |
+| FR-09 | Successful login opens a dashboard displaying TMDb popular movies, a title-search bar, genre browsing, Movie Roulette, and watchlist navigation. Users can return to the dashboard from application pages. | Must |
 | FR-10 | Users can search TMDb by title, choose the intended movie from matches, and request related movies through an available TMDb movie-based recommendation feature. Recommendations exclude the selected movie and duplicate IDs. | Must |
-| FR-11 | Users can click Surprise Me to receive one randomly selected TMDb candidate movie and click Try Again to request another selection. Empty candidate sets and failures display a helpful message. | Must |
+| FR-11 | Signed-in users can spin Movie Roulette on Home to see a randomly selected released, non-adult TMDb movie. The selected poster lands in the center and the matching movie summary appears below. Spin Again excludes the previous movie during the current page visit. Empty candidate sets and failures display a retry message. | Must |
 | FR-12 | Dashboard/results/detail pages display TMDb posters when supplied, with meaningful alternative text and a local placeholder when an image is missing or cannot load. | Must |
 | FR-16 | Users can select one or multiple valid TMDb genres. Browse results update as selections change and include every selected genre. An empty selection displays popular movies. | Must |
 | FR-17 | Visitors can open a public welcome page with account-creation and login links without gaining access to protected movie-discovery pages. | Must |
@@ -97,14 +97,14 @@ These are planned checks, not execution results. Controlled fictional API respon
 | AC-08 | FR-04 | Given an empty TMDb search or browse response, when results are displayed | A clear no-results message appears with a way to change the search or return to the dashboard. |
 | AC-15 | FR-08 | Given an unused username and an acceptable password confirmed twice, when registration is submitted | One account is created, the user is automatically authenticated and redirected to the protected dashboard, and no credentials are saved in documentation. |
 | AC-16 | FR-08 | When registration uses an existing username, mismatched passwords, or a password rejected by Django validators | Clear errors appear and no new account is created. |
-| AC-17 | FR-09 | Given a signed-in user and a controlled popular-movie response containing A and B, when the dashboard opens | A and B are displayed; search, genre browsing, Surprise Me, and My Watchlist are reachable and have a return-home path. |
+| AC-17 | FR-09 | Given a signed-in user and a controlled popular-movie response containing A and B, when the dashboard opens | A and B are displayed; search, genre browsing, Movie Roulette, and My Watchlist are reachable and have a return-home path. |
 | AC-19 | FR-10 | Given a recommendation response containing selected movie A and duplicate copies of B, when recommendations are displayed | B appears once and A is excluded. |
 | AC-20 | FR-04, FR-10 | When the user submits a blank title or searches an unknown title with an empty response | Blank input prompts for a title; an unknown title produces a no-results message. |
 | AC-21 | FR-04, FR-10 | Given a selected movie with an empty recommendation response, when related movies are requested | Its details remain usable and a no-recommendations message appears. |
 | AC-23 | FR-10 | Given two TMDb matches with the same title but different IDs, when the user selects one | Details and recommendations use the selected TMDb ID, not an arbitrary title match. |
-| AC-24 | FR-11, FR-03 | Given a controlled candidate response containing A, B, and C, when Surprise Me is clicked | Exactly one candidate is selected and its details are shown; no global-catalog randomness is claimed. |
-| AC-25 | FR-11 | Given one random result, when Try Again is clicked | Another selection is requested and one valid candidate is displayed. Immediate repeats are allowed to keep the rule simple. |
-| AC-26 | FR-11, FR-04 | Given an empty candidate response, when Surprise Me is clicked | A helpful no-movies-available message appears with retry and dashboard navigation. |
+| AC-24 | FR-11, FR-03 | Given a controlled candidate response containing A, B, and C, when Spin the Wheel is clicked | Exactly one eligible movie from the sampled TMDb pages lands in the center and the matching summary and details link appear. |
+| AC-25 | FR-11 | Given one random result, when Spin Again is clicked | Another selection is requested without a page reload, and the preceding movie is excluded. |
+| AC-26 | FR-11, FR-04 | Given an empty candidate response, when Spin the Wheel is clicked | A helpful no-movies-available message appears on Home and the spin control remains available. |
 | AC-27 | FR-01, FR-11 | Given a signed-out visitor, when the random-selection URL is requested directly | Login is required before a result can be viewed. |
 | AC-28 | FR-12 | Given one movie with a poster and another without one, or an image that fails to load | A supplied poster is displayed where available; otherwise a placeholder and meaningful alternative text keep the page usable. |
 | AC-33 | FR-16 | Given fictional responses for Comedy browsing containing A and B, when Comedy is selected | A and B appear without a rating or runtime threshold. |
@@ -131,7 +131,7 @@ Python code will make TMDb requests from the server using timeouts and validated
 
 TMDb access, account/credential setup, endpoint behavior, all-genres filtering semantics, permitted use, attribution, costs, image configuration, and applicable request limits need confirmation before the API-dependent build. Do not assume unrestricted or free access. A small server-side integration helper will centralize requests and readable error handling. The application will display required attribution once the current terms are checked. Controlled fictional responses support tests without calling TMDb; they do not replace a successful live integration demonstration.
 
-Surprise Me will choose randomly from a bounded candidate response, initially a valid page of popular movies. This is intentionally simpler than sampling every movie on TMDb. Try Again requests a fresh selection, but repeats are allowed. TMDb numeric ratings are distinct from popularity and do not represent user-entered ratings. Movie-based recommendations use TMDb's available results and may be absent; no custom genre/storyline scoring or claims about TMDb's internal algorithm are made. Movie data can change, so fixed live titles or recommendation order will not be promised.
+Movie Roulette samples two distinct genres and two distinct Discover Movies page numbers between 1 and 5. It chooses randomly among the unique, released, non-adult candidates, excluding the last pick during the current page visit. TMDb numeric ratings are distinct from popularity and do not represent user-entered ratings. Movie-based recommendations use TMDb's available results and may be absent; no custom genre/storyline scoring or claims about TMDb's internal algorithm are made. Movie data can change, so fixed live titles or recommendation order will not be promised.
 
 Main risks are unavailable credentials or networking, service interruptions, empty or changing responses, missing posters/descriptions, and unauthorized watchlist access. Timeouts, validation, clear messages, placeholders, unique saved entries, authentication, and owner-filtered database operations address these risks. SQLite saves persist independently of the API, but current movie details and discovery require connectivity. A title snapshot keeps saved entries readable during an outage; it does not guarantee offline discovery.
 
@@ -155,7 +155,7 @@ Excluded from this project: rating/runtime/year filters, movie-runtime display a
 | O-09 | Role of SQLite. | Kate McKenzie | Accounts, sessions, and private saved entries; no local discovery catalog. |
 | A-05 | Public welcome and private dashboard. | Kate McKenzie | Required; dashboard has popular movies and four navigation choices including watchlist. |
 | A-06 | Recommendation logic. | Kate McKenzie | Local similarity superseded — use TMDb movie-based recommendations, excluding selected/duplicate IDs, without user-history personalization. |
-| A-07 | Surprise Me candidate set. | Proposed implementation choice | A bounded popular-movie response; immediate repeats allowed. This defines manageable random selection rather than catalog-wide sampling. |
+| A-07 | Movie Roulette candidate set | Implemented | Two TMDb Discover Movies pages across distinct genres and page numbers; the previous pick is excluded in the current page visit. |
 
 ## 9. Student explanation
 My original goal is to help people find something to watch without spending too much time searching. The revised plan keeps that goal and adds a private watchlist so users can keep track of movies they want to see.

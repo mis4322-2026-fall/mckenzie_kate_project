@@ -4,6 +4,7 @@ import http.client
 import json
 import os
 import ssl
+from datetime import date
 from urllib.parse import urlencode
 
 import truststore
@@ -142,14 +143,21 @@ def discover_movies_with_genres(genre_ids, *, language="en-US", page=1):
     return movies
 
 
-def discover_movies_page(genre_ids, *, language="en-US", page=1):
+def discover_movies_page(genre_ids, *, language="en-US", page=1, released_by=None):
     """Return matching movies and whether TMDb has a subsequent page."""
     selected = set(genre_ids)
+    release_filters = {}
+    if released_by is not None:
+        release_filters = {
+            "include_adult": "false",
+            "primary_release_date.lte": released_by.isoformat(),
+        }
     payload = _get_payload(
         "/3/discover/movie",
         with_genres=",".join(map(str, genre_ids)),
         language=language,
         page=page,
+        **release_filters,
     )
     movies = _records(payload, "results", "title")
     has_more = _has_next_page(payload, movies, page)
@@ -162,3 +170,12 @@ def discover_movies_page(genre_ids, *, language="en-US", page=1):
         if selected.issubset(movie_genres):
             matches.setdefault(movie["id"], movie)
     return list(matches.values()), has_more
+
+
+def get_roulette_page(genre_id, page, released_by: date):
+    key = f"tmdb:roulette:{released_by}:{genre_id}:{page}"
+    cached = cache.get(key)
+    if cached is None:
+        cached, _ = discover_movies_page([genre_id], page=page, released_by=released_by)
+        cache.set(key, cached, timeout=300)
+    return cached

@@ -1,0 +1,31 @@
+<section class="home-section roulette" aria-labelledby="roulette-heading">
+  <div class="roulette-heading">
+    <h2 id="roulette-heading">Movie Roulette</h2>
+    <p>Can't decide what to watch? Give it a spin.</p>
+  </div>
+  <div class="roulette-window" aria-hidden="true"{% if not roulette_preview %} hidden{% endif %}>
+    <div class="roulette-track">
+      {% for movie in roulette_preview %}
+        <div class="roulette-poster" data-poster-id="{{ movie.id }}"{% if forloop.counter0 == roulette_center %} data-centered{% endif %}>
+          {% include "movies/poster.html" with lazy=True %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% if user.is_authenticated %}
+    <div data-roulette data-spin-url="{% url 'roulette_spin' %}">
+      <button type="button" class="roulette-spin" disabled>Spin the Wheel</button>
+      <noscript><p class="movie-muted">Enable JavaScript to spin Movie Roulette.</p></noscript>
+      <p class="roulette-status" role="status"></p>
+      <a class="roulette-login" href="{% url 'login' %}?next={% url 'welcome' %}%23roulette-heading" hidden>Log in again</a>
+      <div class="roulette-result" hidden>
+        <h3></h3>
+        <p class="movie-meta"></p>
+        <p class="roulette-description"></p>
+        <a class="button">View Movie Details</a>
+      </div>
+    </div>
+  {% else %}
+    <a class="button roulette-spin" href="{% url 'login' %}?next={% url 'welcome' %}%23roulette-heading">Log in to spin</a>
+  {% endif %}
+</section>

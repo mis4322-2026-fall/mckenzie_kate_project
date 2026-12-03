@@ -1,6 +1,8 @@
 # Movie Finder
 
-Movie Finder shows popular movies and the TMDb genre catalog on Home. Sign in to browse movies by genre or open movie details. Accounts and sessions use SQLite, and logout uses a CSRF-protected POST.
+Movie Finder shows popular movies and the TMDb genre catalog on Home. Sign in to spin Movie Roulette, browse by genre, or open movie details. Accounts and sessions use SQLite, and logout uses a CSRF-protected POST.
+
+The Deliverable 4 checkpoint covers these workflows. Create local accounts with `create_demo_user`. Self-registration, title search, recommendations, and private watchlists are future increments in the system design.
 
 ## macOS / Linux
 
@@ -27,6 +29,12 @@ py -3.14 -m venv .venv
 The account command creates an ordinary user and prompts for a password twice without displaying it. Choose a fictional username and a unique password; no credentials ship with the project. Optional admin access can be created with `manage.py createsuperuser` using the same interpreter.
 
 Open http://127.0.0.1:8000/. With TMDb configured, Home displays a movie backdrop, six popular movie cards, and genre links. Open a movie card or a genre link and sign in when prompted. On **Browse by Genre**, select Comedy, add Family, and watch the results update automatically. **Load More** appends the next page. **Clear All** restores page one of popular movies. Genre changes require JavaScript. Log out and revisit http://127.0.0.1:8000/movies/browse/ to see the login restriction. Stop the server with Ctrl+C. SQLite data remains in ignored `db.sqlite3`.
+
+## Movie Roulette
+
+On Home, find **Movie Roulette** between **Popular Movies** and **Explore by Genre**. Sign in and choose **Spin the Wheel**. The poster row slows to a stop in about 2.5 seconds, and the centered movie's year, TMDb rating out of 10, genres, and description appear below. **Spin Again** excludes the last result in that page visit, and **View Movie Details** opens the movie's existing details page. Roulette needs JavaScript. With reduced motion enabled, the poster changes immediately after the response arrives.
+
+Django samples two distinct TMDb genres and two distinct page numbers from 1–5 per spin. It filters out adult movies and movies with future or invalid release dates, removes duplicate IDs, and chooses from the resulting pool. The preview uses released, non-adult movies from the homepage's popular response. If TMDb returns no eligible movies or a request fails, the section shows a retry message. Movies with missing or failed poster images use placeholders.
 
 ## Configuration
 
@@ -63,6 +71,7 @@ Install the pinned dependencies from `requirements.txt` using the setup commands
 ```sh
 .venv/bin/python manage.py check
 .venv/bin/python manage.py makemigrations --check --dry-run
+.venv/bin/python manage.py migrate --check
 .venv/bin/python manage.py test
 ```
 

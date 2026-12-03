@@ -8,7 +8,6 @@
   {% endif %}
   <div class="home-hero-inner">
     <h1 id="home-heading">Find your next<br>great movie.</h1>
-    <a class="button hero-button" href="{% url 'browse' %}">Browse by Genre <span aria-hidden="true">→</span></a>
     {% if featured %}
       <a class="hero-credit" href="{% url 'movie_detail' featured.id %}">{{ featured.title }} <span aria-hidden="true">↗</span></a>
     {% endif %}
@@ -26,6 +25,7 @@
       <p class="movie-muted">{{ popular_error|default:"No popular movies are available yet." }}</p>
     {% endif %}
   </section>
+  {% include "movies/roulette.html" %}
   <section class="home-section" aria-labelledby="explore-heading">
     <div class="home-section-heading"><h2 id="explore-heading">Explore by Genre</h2></div>
     {% if genres %}
@@ -41,4 +41,5 @@
   {% include "movies/credits.html" %}
 </div>
 <script src="{% static 'movies/browse.js' %}?v=2" defer></script>
+{% if user.is_authenticated %}<script src="{% static 'movies/roulette.js' %}?v=1" defer></script>{% endif %}
 {% endblock %}

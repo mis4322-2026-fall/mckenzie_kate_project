@@ -246,11 +246,6 @@ input::placeholder { color: #657084; }
   margin: 0 0 24px;
   text-wrap: balance;
 }
-.hero-button {
-  color: #0b1932;
-  background: #cfe1ff;
-}
-.hero-button:hover { color: white; }
 .hero-credit {
   position: absolute;
   right: 0;
@@ -326,3 +321,58 @@ input::placeholder { color: #657084; }
   .home-movies, .genre-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cinema-page .header-inner { flex-wrap: wrap; }
 }
+
+.roulette {
+  --roulette-width: clamp(76px, 17vw, 120px);
+  --roulette-gap: clamp(8px, 1.5vw, 16px);
+  padding: clamp(16px, 3vw, 28px) 14px;
+  border: 1px solid #253650;
+  border-radius: 14px;
+  background: radial-gradient(ellipse at top, #142746, #0c172d 75%);
+  text-align: center;
+}
+.roulette-heading h2, .roulette-result h3 { margin: 0; }
+.roulette-heading p { margin: 2px 0 12px; color: var(--muted); }
+.roulette-window {
+  position: relative;
+  overflow: hidden;
+  width: min(100%, calc(5 * var(--roulette-width) + 4 * var(--roulette-gap)));
+  height: calc(1.5 * var(--roulette-width) + 12px);
+  margin: 0 auto 14px;
+  mask-image: linear-gradient(90deg, transparent, #000 21%, #000 79%, transparent);
+}
+.roulette-track {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  display: flex;
+  gap: var(--roulette-gap);
+  transform: translateX(-50%);
+}
+.roulette-poster { width: var(--roulette-width); flex: none; }
+.roulette-poster .movie-poster { border-radius: 8px; }
+.roulette-window::after {
+  content: "";
+  position: absolute;
+  inset: 6px auto 6px 50%;
+  width: var(--roulette-width);
+  transform: translateX(-50%);
+  border-radius: 8px;
+  outline: 2px solid #a5c9ff;
+  outline-offset: -2px;
+  box-shadow: 0 0 10px #84b7fc44;
+  pointer-events: none;
+}
+.roulette-spin { background: #cfe1ff; color: #0b1932; }
+.roulette-spin:hover, .roulette-spin[aria-disabled="true"] { background: #a8c6f6; color: #0b1932; }
+.roulette-spin[aria-disabled="true"] { cursor: wait; }
+.roulette-status { color: var(--muted); margin: 8px 0 0; font-size: .87rem; }
+.roulette-status:empty { margin: 0; }
+.roulette-result {
+  max-width: 640px;
+  margin: 12px auto 0;
+  padding-top: 12px;
+  border-top: 1px solid #253650;
+}
+.roulette-result .movie-meta { justify-content: center; margin: 4px 0; }
+.roulette-description { margin: 8px 0 12px; }
