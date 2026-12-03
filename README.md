@@ -2,7 +2,7 @@
 
 Movie Finder shows popular movies and the TMDb genre catalog on Home. Sign in to search by title, browse by genre, spin Movie Roulette, or open movie details and related recommendations. Accounts and sessions use SQLite, and logout uses a CSRF-protected POST.
 
-Create local accounts with `create_demo_user`. Self-registration and private watchlists remain planned in the system design.
+Use **Create Account** on Home or the login page. Choose a unique username and confirm a password that meets the form’s requirements. Successful registration signs you in, opens the dashboard, and gives you an empty private watchlist.
 
 ## macOS / Linux
 
@@ -12,7 +12,6 @@ Use Python 3.14 (the build used 3.14.3). From the project directory:
 python3.14 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python manage.py migrate
-.venv/bin/python manage.py create_demo_user
 .venv/bin/python manage.py runserver
 ```
 
@@ -22,13 +21,12 @@ python3.14 -m venv .venv
 py -3.14 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe manage.py migrate
-.\.venv\Scripts\python.exe manage.py create_demo_user
 .\.venv\Scripts\python.exe manage.py runserver
 ```
 
-The account command creates an ordinary user and prompts for a password twice without displaying it. Choose a fictional username and a unique password; no credentials ship with the project. Optional admin access can be created with `manage.py createsuperuser` using the same interpreter.
+The optional `manage.py create_demo_user` command creates an ordinary user and prompts for a password twice without displaying it. Choose a fictional username and a unique password; no credentials ship with the project. Optional admin access can be created with `manage.py createsuperuser` using the same interpreter.
 
-Open http://127.0.0.1:8000/. With TMDb configured, Home displays a movie backdrop, six popular movie cards, and genre links. Open a movie card or a genre link and sign in when prompted. On **Browse by Genre**, select Comedy, add Family, and watch the results update automatically. **Load More** appends the next page. **Clear All** restores page one of popular movies. Genre changes require JavaScript. Log out and revisit http://127.0.0.1:8000/movies/browse/ to see the login restriction. Stop the server with Ctrl+C. SQLite data remains in ignored `db.sqlite3`.
+Open http://127.0.0.1:8000/. With TMDb configured, Home displays a rotating movie backdrop, up to six popular movie cards, and genre links. The backdrop pauses on hover or keyboard focus within the hero and stays still when the system requests reduced motion. Use Tab to reveal **Skip to content**, then press Enter to focus the main content. Open a movie card or a genre link and sign in when prompted. On **Browse by Genre**, select Comedy, add Family, and watch the results update automatically. **Load More** appends the next page. **Clear All** restores page one of popular movies. Genre changes require JavaScript. Log out and revisit http://127.0.0.1:8000/movies/browse/ to see the login restriction. Stop the server with Ctrl+C. SQLite data remains in ignored `db.sqlite3`.
 
 ## Title search and related movies
 
@@ -41,6 +39,12 @@ Choose a result and scroll below its details to **You Might Also Like**. Each ca
 On Home, find **Movie Roulette** between **Popular Movies** and **Explore by Genre**. Sign in and choose **Spin the Wheel**. The poster row slows to a stop in about 2.5 seconds, and the centered movie's year, TMDb rating out of 10, genres, and description appear below. **Spin Again** excludes the last result in that page visit, and **View Movie Details** opens the movie's existing details page. Roulette needs JavaScript. With reduced motion enabled, the poster changes immediately after the response arrives.
 
 Django samples two distinct TMDb genres and two distinct page numbers from 1–5 per spin. It filters out adult movies and movies with future or invalid release dates, removes duplicate IDs, and chooses from the resulting pool. The preview uses released, non-adult movies from the homepage's popular response. If TMDb returns no eligible movies or a request fails, the section shows a retry message. Movies with missing or failed poster images use placeholders.
+
+## My Watchlist
+
+Run the setup migration before starting the app. Sign in, open a movie, and select **Save** beside the rating. The bookmark changes to **Saved** in place. Select it again to remove the movie. **My Watchlist** in the header shows your saved movies and count. Open a movie by selecting its card, or select **Remove** below the card and confirm.
+
+Each save belongs to your account and persists in SQLite after logout and restart. If TMDb cannot supply current details, the saved title and Remove action remain available. Poster, year, and rating use placeholders when unavailable. New saves require TMDb to verify the movie. The list requests current metadata for each saved movie, so a long list can take longer to load. With JavaScript disabled, the details bookmark submits a regular form and reloads the page.
 
 ## Configuration
 
@@ -83,4 +87,4 @@ Install the pinned dependencies from `requirements.txt` using the setup commands
 
 On Windows, substitute `.\.venv\Scripts\python.exe` for the interpreter. Tests create temporary accounts with random passwords in a separate test database.
 
-See [bootstrap evidence](deliverables/03-bootstrap.md) and [build log](deliverables/04-build-log.md) for results and pending screenshots.
+See the [build log](deliverables/04-build-log.md) for live TMDb results and accessibility limitations and the [final audit and video outline](deliverables/05-delivery.md) for coverage of all proposal criteria.

@@ -1,0 +1,14 @@
+{% url 'watchlist_add' as add_url %}
+<form class="watchlist-save" method="post" data-watchlist-save data-add-url="{{ add_url }}"
+      action="{% if watchlist_entry %}{% url 'watchlist_remove' watchlist_entry.pk %}{% else %}{{ add_url }}{% endif %}">
+  {% csrf_token %}
+  <input type="hidden" name="tmdb_movie_id" value="{{ movie.id }}">
+  <input type="hidden" name="from_details" value="1">
+  <button class="bookmark-action" type="submit"
+          aria-pressed="{{ watchlist_entry|yesno:'true,false' }}"
+          aria-label="Save {{ movie.title }} to My Watchlist"
+          title="{% if watchlist_entry %}Remove from My Watchlist{% else %}Save to My Watchlist{% endif %}">
+    {% include "watchlist/bookmark.html" %}
+    <span data-bookmark-text>{% if watchlist_entry %}Saved{% else %}Save{% endif %}</span>
+  </button>
+</form>

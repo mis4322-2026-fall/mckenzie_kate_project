@@ -10,5 +10,16 @@
         </div>
       </div>
     </a>
+    {% if watchlist_cards %}
+      <form class="watchlist-remove" method="post"
+            action="{% url 'watchlist_remove' movie.watchlist_entry.pk %}"
+            data-watchlist-remove>
+        {% csrf_token %}
+        <button class="bookmark-action" type="submit" aria-label="Remove {{ movie.title }} from My Watchlist"
+                title="Remove from My Watchlist">
+          {% include "watchlist/bookmark.html" %} Remove
+        </button>
+      </form>
+    {% endif %}
   </article>
 {% endfor %}

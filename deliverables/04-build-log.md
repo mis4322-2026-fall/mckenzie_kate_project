@@ -222,3 +222,74 @@ Pending. Explain how a title travels from the header to Django and TMDb, why the
 ### Open issues
 
 Recommendations show the first TMDb response page, and search availability and match order depend on TMDb. Self-registration and private watchlists remain pending, including the related portions of AC-01 and AC-17. The submitted proposal retains those requirements.
+
+## INC-06: Personal Watchlist and dashboard navigation
+
+### Requirements
+
+FR-06 and the remaining navigation portion of FR-09. Covers AC-37–AC-39 and the watchlist portions of AC-01, AC-03, AC-07, AC-17, and AC-40.
+
+### Changes
+
+Added an authenticated My Watchlist tab between Browse by Genre and title search. The movie-details bookmark sends an asynchronous POST and updates its label and pressed state. The separate list uses the shared poster grid and displays a count, an empty state, and a confirmed Remove action that returns to the refreshed list.
+
+The SQLite migration adds a user foreign key, TMDb ID, saved title, timestamp, and unique user/movie constraint. Django verifies new saves against TMDb and scopes reads and removals to the signed-in user. The stored title remains available when TMDb cannot supply current details.
+
+### How to run and demonstrate
+
+Run `.venv/bin/python manage.py migrate` and `.venv/bin/python manage.py runserver`. Sign in, search for Batman, and select Save beside its rating. Open My Watchlist and confirm its card and count. Open the details again and check that the bookmark displays Saved. Return to the list, select Remove, and confirm the empty state and Discover movies link.
+
+### Checks and actual results
+
+- Before Watchlist work, all 37 tests passed. The approved Title Search and Related Movie Recommendations changes were pushed to `origin/main` in `83f5613`.
+- Applied `movies.0001_initial` locally. Django system checks, migration consistency checks, and `git diff --check` passed.
+- All 46 automated tests passed. The nine new tests cover save and removal, duplicates and the database constraint, persistence across sessions, saved-state rendering, two-user isolation, empty state, TMDb errors, missing or malformed posters, authentication, POST-only writes, and CSRF enforcement.
+- Headless Chrome with live TMDb verified login, logout, in-place save and removal, saved state after reopening details, the list count and removal, the missing-poster fallback, and responsive layouts at 390 px and 320 px. It also checked Home, live title search, details and recommendations, genre filtering, and a Movie Roulette spin.
+- A separate Django process read the saved row from the browser test's SQLite file. Browser checks used a temporary account and database.
+
+### Student explanation
+
+Student response pending. Explain how a click sends a CSRF-protected POST, how Django uses the signed-in user to find the correct SQLite row, and how the database prevents duplicate saves.
+
+### Open issues
+
+A long watchlist may take longer to load because it requests metadata for each saved movie. TMDb verification is required for new saves. Saved titles and removal remain available during outages. INC-06 passed local review and is included in the approved submission.
+
+## INC-02: Registration and December 3 final audit
+
+### Requirements
+
+FR-08, FR-17 and the registration portion of FR-04. Covers AC-15, AC-16, and AC-42. The final pass also verifies the browser title, watchlist bookmark, keyboard skip link, and live AC-43 integration.
+
+### Changes
+
+The public welcome and login pages link to **Create Account**. The registration page uses the login page’s cinematic colors, poster backdrop and form panel, with a **Log In** link for returning users. Django validates username uniqueness and both password fields, applies the configured password validators, hashes the password and signs in the new ordinary user. Registration reuses Django’s existing user table. Invalid submissions leave the account count unchanged.
+
+The movie-detail title now contains only the movie title and application name. The details scripts load once after main content. The shared skip link targets a focusable main landmark. The two account forms leave initial keyboard focus available for that link. The approved hero rotates with cross-fades, pauses during hover and focus, and respects reduced motion. The design now documents actual admin permissions, including owner-scoped watchlist access and the disabled add and edit actions.
+
+### How to run and demonstrate
+
+Run the migration and server commands in the [README](../README.md). On public Home, open **Create Account**. Submit a fictional username and confirmed password to demonstrate automatic dashboard access. Open **My Watchlist** and confirm the empty state. On a fresh visit press Tab, Enter, and Tab to check that **Skip to content** bypasses the header. Search for **Batman**, choose the 1989 result, then toggle **Save** and **Saved** while observing the browser tab title.
+
+### Checks and actual results
+
+| Check | December 3 result |
+|---|---|
+| Automated suite | 53 tests passed. Seven registration tests cover public links, successful creation, automatic login, hashing, populated dashboard, duplicate usernames, mismatched and weak passwords, missing fields, and CSRF. Existing watchlist tests cover SQLite uniqueness, persistence and ownership. |
+| Django and dependencies | System check reported no issues. Migration consistency reported no changes. Applied-migration and dependency checks passed, including the existing watchlist migration. A fresh temporary SQLite database migrated successfully for Chrome. |
+| Live Chrome registration | The public and login links opened registration. The registration page fit at 320 px. Duplicate username, password mismatch, weak password and missing fields displayed errors and created no accounts. Valid submission reached the populated dashboard. The new account had zero saved movies while the other account had a saved row. |
+| Live Chrome title and bookmark | Batman (TMDb ID 268) displayed `Batman | Movie Finder` with one watchlist script. Save changed to Saved in place, persisted after reload, and changed back to Save in place when removed. The other user’s saved row remained. A separate Chrome rerun verified logout, persistence in a fresh Django process and after signing in again, list removal, the broken-poster fallback, mobile layout, and a live roulette spin. |
+| Keyboard and motion | In Chrome, Tab revealed the skip link, Enter moved focus to main, and Tab moved to the username field past the header. The live hero rotated and changed its matching title link. Reduced motion held the same backdrop past the next scheduled rotation. |
+| Credential security | The configured local TMDb token was absent from tracked and Git-visible files. Git ignores `.env`, SQLite and the virtual environment. An automated request check found the bearer token in the server request only. Registration stores a Django password hash. Chrome used fictional credentials and temporary account data. |
+
+**AC-43 passed.** The live connectivity command returned HTTP 200 for the genre catalog (19 genres) and popular movies (20 films). Chrome displayed live popular cards, found Batman (1989, ID 268) by title, and rendered its details and related movie cards. Selecting Comedy and Family rendered 20 movies matching the live TMDb response. Raw Discover responses for Comedy and Comedy + Family returned HTTP 200. All 20 movies on each of the first two Comedy + Family pages included both IDs (35 and 10751) before Django’s own filtering. A separate live detail check returned Inside Out 2 (ID 1022789). Chrome confirmed the TMDb logo loaded and the attribution notice was present. The official sources previously checked for attribution remain listed under INC-04.
+
+The [final audit and video outline](05-delivery.md) records all 12 active requirements and 29 acceptance criteria. All 11 Must requirements and all 29 criteria passed. FR-07 remains Later. The submitted proposal is retained as the requirements baseline.
+
+### Student explanation
+
+Pending. Explain how the registration POST reaches Django’s form, why the password is hashed before saving, and how the new session enables the dashboard while starting with zero watchlist entries.
+
+### Open issues
+
+The rotating hero lacks a persistent on-page pause action, including for touch-only use. Hover, keyboard focus within the hero and the system reduced-motion preference are available today. Keyboard and motion checks were targeted Chrome checks. No screen-reader or comprehensive accessibility audit was performed. TMDb remains necessary for live discovery and new saves. Registration and the final application changes passed local review. Video submission remains pending.

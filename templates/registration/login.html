@@ -14,7 +14,7 @@
     {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
     <button class="login-button" type="submit">Log in <span aria-hidden="true">→</span></button>
   </form>
-  <p class="panel-footnote">A world of cinema. One place to find it.</p>
+  <p class="panel-footnote"><a href="{% url 'register' %}">Create Account</a></p>
 </section>
 <p class="cinema-caption">Find a story worth your evening.</p>
 {% endblock %}

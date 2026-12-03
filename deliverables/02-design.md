@@ -4,7 +4,7 @@
 
 **Student:** Kate McKenzie · **Proposal:** [01-proposal.md](01-proposal.md), November 11, 2026.
 
-The Deliverable 4 checkpoint implemented Django session authentication, public Home and the protected dashboard, popular movies, Browse by Genre, movie details, and Movie Roulette. The December 3 increment adds title search and related recommendations. SQLite currently stores Django accounts and sessions. The diagrams and requirement tables also describe planned self-registration and private watchlist workflows. See the [build log](04-build-log.md) for implementation evidence.
+The December 3 implementation includes public Home with a rotating TMDb backdrop, registration and Django session authentication, a protected dashboard, popular movies, title search, Browse by Genre, movie details, related recommendations, Movie Roulette, and private watchlists. SQLite stores accounts, sessions, and saved movie entries. See the [build log](04-build-log.md) and [final audit](05-delivery.md) for verification against the submitted proposal.
 
 Movie Finder helps users choose movies and save them to private watchlists. **Scope change:** TMDb replaces the original CSV/local movie catalog. SQLite stores accounts and saved entries. Genre browsing matches ALL selected genres. Registration, popular movies, posters and watchlists are required. Rating/runtime/year filters, trailers, streaming, personal ratings and custom/personalized recommendations are excluded.
 
@@ -97,14 +97,14 @@ Welcome, registration and login are public; all other pages require login. GET r
 | FR-08, FR-04 | `/accounts/register/` | GET/POST register | Unique username; valid matching passwords | `registration/register.html`; errors or automatic login/dashboard |
 | FR-01, FR-04, FR-09 | `/accounts/login/` | GET/POST login | Valid credentials | `registration/login.html`; dashboard/error |
 | FR-01 | `/accounts/logout/` | POST logout | Session/CSRF | Welcome; session ended |
-| FR-09, FR-12 | `/dashboard/` | GET popular movies | API response | Shared `welcome.html`; cards and authenticated navigation with title search |
+| FR-09, FR-12 | `/dashboard/` | GET popular movies | API response | Shared `welcome.html`; cards, title search, and My Watchlist in the authenticated header |
 | FR-01, FR-10, FR-04, FR-12 | `/movies/search/?q=...&page=...` | GET search from authenticated header | Trimmed title, 1–200 characters; optional page 1–500 | `movies/search.html`; poster grid, paginated results or message |
 | FR-16, FR-04 | `/movies/browse/?genre=...` | GET browse | Repeated `genre` values; validate every ID against the cached TMDb catalog; ALL matching | `movies/browse.html`; results/message |
 | FR-01, FR-11, FR-04 | `/movies/roulette/spin/` | Asynchronous GET from Home | Signed-in session; optional positive previous TMDb ID | JSON with selected movie and reel posters, or an error for the section |
-| FR-01, FR-03, FR-10, FR-12 | `/movies/<tmdb_id>/` | GET details and related movies | Valid TMDb movie ID | `movies/detail.html`; detail fields and inline recommendations. Save control planned |
+| FR-01, FR-03, FR-10, FR-12 | `/movies/<tmdb_id>/` | GET details and related movies | Valid TMDb movie ID | `movies/detail.html`; detail fields, inline recommendations, and a watchlist bookmark |
 | FR-06, FR-01 | `/watchlist/` | GET saved movies | Current owner only | `watchlist/list.html` |
-| FR-06, FR-04 | `/watchlist/add/` | POST save | CSRF; server-valid movie/title | Redirect with saved/error feedback |
-| FR-06, FR-01 | `/watchlist/<entry_id>/remove/` | POST remove | CSRF; entry belongs to user | Remove/redirect or not-found |
+| FR-06, FR-04 | `/watchlist/add/` | POST save | CSRF; server-valid movie/title | JSON with removal URL/error for the details bookmark, or HTML redirect/error for regular forms |
+| FR-06, FR-01 | `/watchlist/<entry_id>/remove/` | POST remove | CSRF; entry belongs to user | JSON saved-state update from details, redirect from regular forms, or not-found |
 
 Forms have clear labels/errors, templates display text safely, and pages provide home navigation. Posters use placeholders when missing; all movie pages handle API failures.
 
@@ -218,13 +218,14 @@ Login/registration leads to the dashboard. Users discover movies, open details, 
 |---|---|---|
 | Visitor | Welcome/register/login | No protected pages |
 | Signed-in user | Movie discovery and own watchlist | Only their saved entries |
-| Active superuser | Django Admin users/registered entries | Separate admin permissions |
+| Active staff with model permissions | Django Admin according to assigned permissions | Watchlist admin shows only the staff member’s own entries; add and edit are disabled; deletion requires permission |
+| Active superuser | Django Admin user/group management and own watchlist records | Watchlist admin still filters to the signed-in owner, disables add/edit, and allows deletion of own entries |
 
-Use Django forms, password hashing and sessions. Valid registration automatically logs the user in and opens the dashboard; valid login does the same. Invalid information shows errors.
+The public registration page uses Django’s `UserCreationForm` for username, password and password confirmation. Django rejects invalid submissions before saving, hashes passwords and automatically starts a session for the new ordinary user. The session opens the protected dashboard. Existing users can sign in with Django’s login view. The database enforces username uniqueness.
 
 Every protected view checks login, even for direct URLs. Watchlist queries use `request.user`, not a submitted owner. Only owner-checked POST requests save/remove entries; GET cannot change them. POST logout ends the session, so protected pages require login again.
 
-Create local demo accounts with interactive Django tools, then ordinary fictional accounts for privacy checks. Keep credentials/database files out of Git. Admin login alone does not satisfy the required user-facing login and protected dashboard.
+Create ordinary fictional accounts through the registration page or the optional interactive demo-user command. Registered users receive no admin privileges. Keep credentials/database files out of Git. Admin login alone does not satisfy the required user-facing login and protected dashboard.
 
 ## 7. Integrations and configuration
 
@@ -252,11 +253,11 @@ A fresh cache entry supports validation during a catalog outage. If the cache ne
 
 The TMDb service sends `TMDB_READ_ACCESS_TOKEN` in the server-side HTTPS Authorization header. Django loads the token and optional `DJANGO_SECRET_KEY` from the environment or an ignored local `.env` file. Setup is documented in the [README](../README.md#configuration).
 
-The TMDb connection uses a 10-second socket timeout. Empty movie lists produce a no-results message. Timeouts, denied access, and malformed responses show a service error. Movie details show a separate not-found message for HTTP 404. Missing posters use placeholders, and missing ratings or descriptions are labeled unavailable. The planned watchlist will keep saved titles readable from SQLite during an outage and validate a movie before saving it.
+The TMDb connection uses a 10-second socket timeout. Empty movie lists produce a no-results message. Timeouts, denied access, and malformed responses show a service error. Movie details show a separate not-found message for HTTP 404. Missing posters use placeholders, and missing ratings or descriptions are labeled unavailable. The watchlist keeps saved titles readable from SQLite during an outage and validates a movie before saving it.
 
 ### Movie Roulette on Home
 
-Movie Roulette sits below Popular Movies and above Explore by Genre. Its initial poster row uses up to five eligible movies from the cached popular response. Signed-out visitors see a sign-in link that returns them to the section after login. The hero retains the movie backdrop and headline.
+Movie Roulette sits below Popular Movies and above Explore by Genre. Its initial poster row uses up to five eligible movies from the cached popular response. Signed-out visitors see a sign-in link that returns them to the section after login. Home retains the approved headline and section layout. JavaScript cross-fades eligible popular-movie backdrops and links the displayed title to its details. Hover and focus within the hero pause rotation. Reduced-motion preference holds the backdrop still. The rotation has no persistent on-page pause control. The shared skip link moves keyboard focus to the main landmark.
 
 For each authenticated spin, Django uses the cached genre catalog to sample two distinct genre IDs and two distinct page numbers from 1–5. It requests one Discover Movies page per genre, with adult movies excluded and the primary release date limited to today. Django verifies adult flags and release dates, deduplicates TMDb IDs, and removes the previous movie ID supplied by the browser. It caches discovery pages for five minutes by date, genre and page. The selected movie and surrounding posters come from this sampled pool. Empty pools and TMDb failures produce retry messages.
 
@@ -268,6 +269,12 @@ The authenticated header submits a title by GET to Django. Django validates the 
 
 After Django loads the selected movie’s details, it requests the first page from `/3/movie/{movie_id}/recommendations`. It removes the selected ID and duplicate IDs, then renders the remaining cards beneath the details in TMDb order. Empty and failed recommendations each have their own message, and the details return normally in either case. The protected details route replaces the separate recommendations page anticipated in an earlier design. Search and recommendations were delivered together after Browse by Genre and Movie Roulette, completing the corresponding parts of INC-03 and INC-04. [TMDb Movie Recommendations](https://developer.themoviedb.org/reference/movie-recommendations)
 
+### Personal Watchlist and authenticated navigation (INC-06)
+
+The authenticated header places My Watchlist between Browse by Genre and title search, with Log Out at the far right. Movie details query the signed-in user's saved entry and show a bookmark beside the rating. JavaScript submits the same CSRF-protected forms as regular page navigation and updates the bookmark from the POST response. The add view validates the TMDb ID and fetches the title server-side before creating a row. An existing row can satisfy a repeat save during an outage. The SQLite unique constraint enforces one row per user and movie.
+
+The watchlist reads only the signed-in user's entries, newest first. It uses the shared movie grid and poster fallback. If a TMDb details lookup fails, it renders the stored title and retains the details link and owner-scoped Remove action. Removal from the list returns to the refreshed page and count. Removing a saved movie never requires TMDb.
+
 ## 8. Outputs and business rules
 
 Fictional examples: A has Comedy; B has Comedy/Family; C has Mystery.
@@ -276,7 +283,7 @@ Fictional examples: A has Comedy; B has Comedy/Family; C has Mystery.
 |---|---|---|---|
 | FR-09 | Popular movies | Display TMDb's popular list in provider order, removing duplicate movie IDs. Popularity and numeric rating are separate values. | A/B/B becomes A/B |
 | FR-10 | Title search | Trim and validate the submitted title, then use TMDb's matching results. Select by movie ID because different movies can share a title. | Two same-title movies with different IDs remain selectable |
-| FR-16 | ALL-selected genres | Require at least one valid genre. Every selected genre must be present; selecting more genres narrows the matches rather than combining unrelated results. | Comedy: A/B; Comedy + Family: B |
+| FR-16 | ALL-selected genres | An empty selection shows popular movies. Every selected genre must be valid and present in each result; selecting more genres narrows the matches rather than combining unrelated results. | Comedy: A/B; Comedy + Family: B |
 | FR-10 | Recommendations | Ask TMDb for recommendations for the selected ID. Preserve provider order, excluding the original movie and repeated IDs. No local storyline or user-history scoring. | For A, related A/B/B/C becomes B/C |
 | FR-11 | Movie Roulette | Choose one movie randomly from the unique, eligible movies on sampled TMDb Discover Movies pages. Spin Again excludes the previous movie in the current page visit. | With candidates A/B/C and A as the previous result, select B or C |
 | FR-03, FR-12 | Movie details | Show poster/placeholder, title, genres, numeric rating with its verified scale, and description on a separate page. Never invent missing information. | Missing rating says unavailable |
@@ -285,12 +292,12 @@ Fictional examples: A has Comedy; B has Comedy/Family; C has Mystery.
 
 ## 9. Build increments
 
-The table is in implementation order: INC-01 → INC-02 → INC-03 → INC-06 → INC-04 → INC-05. Watchlists follow API details so persistence is demonstrated early. Existing IDs and their requirement mappings are unchanged; IDs identify work, not sequence numbers.
+The table retains the original increment IDs. Actual delivery proceeded from the authentication foundation to Browse by Genre and Movie Roulette, then to title search and inline recommendations, watchlists, and registration. The inline recommendations, shared Home/dashboard template, cross-fading hero and asynchronous details bookmark are implementation differences from the submitted design. The proposal’s original requirements remain in the proposal.
 
 | Increment ID | Demonstrable outcome | Requirement IDs | Data / Pages needed | Acceptance criterion IDs |
 |---|---|---|---|---|
 | INC-01 | Django/SQLite login foundation | FR-01, FR-17; foundation FR-09 | Welcome/login/protected dashboard/logout | AC-02, AC-04, AC-42; foundation AC-01, AC-03 |
-| INC-02 | Registration/automatic login | FR-08, FR-01, FR-09 | Form/session/layout | AC-15, AC-16; account AC-01 |
+| INC-02 | Registration/automatic login | FR-08, FR-17, FR-04 | Form/session/layout | AC-15, AC-16, AC-42 |
 | INC-03 | Popular/search/details/posters | FR-09, FR-10, FR-03, FR-12, FR-04, FR-01 | API helper/cards/details | AC-01, AC-20, AC-23, AC-28, AC-41; portions AC-07, AC-08, AC-17, AC-40, AC-43 |
 | INC-06 | Private watchlists | FR-06, FR-01, FR-03, FR-04, FR-09 | Model/migration/save/list/remove | AC-37–AC-39; watchlist portions AC-03, AC-07, AC-17, AC-40 |
 | INC-04 | Genres/recommendations | FR-16, FR-10, FR-03, FR-12, FR-04, FR-01 | Genre catalog cache, backend validation and ALL matching, then browse/related pages | AC-19, AC-21, AC-33–AC-36; portions AC-07, AC-08, AC-40, AC-43 |

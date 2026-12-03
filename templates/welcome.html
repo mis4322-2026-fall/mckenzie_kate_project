@@ -4,12 +4,14 @@
 {% block content %}
 <section class="home-hero" aria-labelledby="home-heading">
   {% if featured %}
-    <img class="hero-backdrop" src="{{ featured.backdrop_url }}" alt="" fetchpriority="high">
+    <div class="hero-backdrops">
+      <img class="hero-backdrop" src="{{ featured.image }}" alt="" fetchpriority="high">
+    </div>
   {% endif %}
   <div class="home-hero-inner">
     <h1 id="home-heading">Find your next<br>great movie.</h1>
     {% if featured %}
-      <a class="hero-credit" href="{% url 'movie_detail' featured.id %}">{{ featured.title }} <span aria-hidden="true">↗</span></a>
+      <a class="hero-credit" href="{{ featured.url }}">{{ featured.title }} <span aria-hidden="true">↗</span></a>
     {% endif %}
   </div>
 </section>
@@ -40,6 +42,10 @@
   </section>
   {% include "movies/credits.html" %}
 </div>
+{% if featured %}
+  {{ hero_movies|json_script:"hero-movies" }}
+  <script src="{% static 'movies/hero.js' %}" defer></script>
+{% endif %}
 <script src="{% static 'movies/browse.js' %}?v=2" defer></script>
 {% if user.is_authenticated %}<script src="{% static 'movies/roulette.js' %}?v=1" defer></script>{% endif %}
 {% endblock %}

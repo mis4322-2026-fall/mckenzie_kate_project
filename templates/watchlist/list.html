@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}My Watchlist | Movie Finder{% endblock %}
+{% block content %}
+<section class="watchlist" aria-labelledby="watchlist-heading">
+  <h1 id="watchlist-heading">My Watchlist</h1>
+  <p class="movie-muted">Keep track of the movies you want to watch.</p>
+  <p class="movie-muted">{{ movies|length }} saved movie{{ movies|length|pluralize }}</p>
+  {% if movies %}
+    {% if metadata_unavailable %}
+      <p class="movie-muted">Some movie details are unavailable. Your saved titles are still here.</p>
+    {% endif %}
+    <div class="movie-grid">
+      {% include "movies/cards.html" with watchlist_cards=True %}
+    </div>
+  {% else %}
+    <div class="watchlist-empty">
+      <p>Your watchlist is empty.</p>
+      <a class="back-link" href="{% url 'browse' %}">Discover movies →</a>
+    </div>
+  {% endif %}
+</section>
+{% include "movies/credits.html" %}
+<script src="{% static 'movies/browse.js' %}" defer></script>
+<script src="{% static 'movies/watchlist.js' %}" defer></script>
+{% endblock %}

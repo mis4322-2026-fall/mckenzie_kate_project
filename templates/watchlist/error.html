@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}My Watchlist | Movie Finder{% endblock %}
+{% block content %}
+<h1>My Watchlist</h1>
+<p class="movie-error" role="alert">{{ error }}</p>
+<a class="back-link" href="{% url 'watchlist' %}">Back to My Watchlist</a>
+{% endblock %}

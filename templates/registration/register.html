@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Create Account | Movie Finder{% endblock %}
+{% block body_class %}cinema-page register-page{% endblock %}
+{% block main_class %}cinema-main{% endblock %}
+{% block content %}
+<section class="glass-panel" aria-labelledby="register-heading">
+  <div class="panel-emblem" aria-hidden="true">▶</div>
+  <h1 id="register-heading">Create Account</h1>
+  <p class="panel-description">Create a Movie Finder account to discover movies and save your favorites.</p>
+  <form method="post" class="account-form">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <button class="login-button" type="submit">Create Account <span aria-hidden="true">→</span></button>
+  </form>
+  <p class="panel-footnote">Already have an account? <a href="{% url 'login' %}">Log In</a></p>
+</section>
+{% endblock %}

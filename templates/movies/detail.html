@@ -18,29 +18,37 @@
       <div class="movie-meta">
         {% if movie.year %}<span>{{ movie.year }}</span>{% endif %}
         {% include "movies/rating.html" %}
+        {% include "watchlist/save.html" %}
       </div>
+      <p class="movie-muted watchlist-feedback" role="status" data-watchlist-feedback></p>
+      {% if error %}<p class="movie-error" role="alert">{{ error }}</p>{% endif %}
       <h2>Genres</h2>
       <p class="movie-muted">{{ genres|join:", "|default:"Genres unavailable." }}</p>
       <h2>Description</h2>
       <p class="movie-muted">{{ description|default:"No description is available for this movie." }}</p>
     </div>
   </article>
-  <section class="related-movies" aria-labelledby="related-heading">
-    <h2 id="related-heading">You Might Also Like</h2>
-    {% if recommendation_error %}
-      <p class="movie-muted">{{ recommendation_error }}</p>
-    {% elif recommendations %}
-      <div class="movie-grid">
-        {% include "movies/cards.html" with movies=recommendations selection=search_selection|default:selection %}
-      </div>
-    {% else %}
-      <p class="movie-muted">No related movies are available for this title. Try searching for another movie.</p>
-    {% endif %}
-  </section>
+  {% if not error %}
+    <section class="related-movies" aria-labelledby="related-heading">
+      <h2 id="related-heading">You Might Also Like</h2>
+      {% if recommendation_error %}
+        <p class="movie-muted">{{ recommendation_error }}</p>
+      {% elif recommendations %}
+        <div class="movie-grid">
+          {% include "movies/cards.html" with movies=recommendations selection=search_selection|default:selection %}
+        </div>
+      {% else %}
+        <p class="movie-muted">No related movies are available for this title. Try searching for another movie.</p>
+      {% endif %}
+    </section>
+  {% endif %}
 {% else %}
   <h1>Movie Details</h1>
   <p class="movie-error" role="alert">{{ error }}</p>
 {% endif %}
 {% include "movies/credits.html" %}
+{% endblock %}
+{% block scripts %}
 <script src="{% static 'movies/browse.js' %}" defer></script>
+<script src="{% static 'movies/watchlist.js' %}" defer></script>
 {% endblock %}
