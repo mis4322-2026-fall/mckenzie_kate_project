@@ -1,5 +1,5 @@
 import json
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
@@ -173,22 +173,24 @@ class BrowseTests(TestCase):
         connection = connect.return_value
         upstream = connection.getresponse.return_value
         upstream.status = 200
-        upstream.read.return_value = json.dumps(DETAILS).encode()
+        upstream.read.side_effect = [json.dumps(data).encode() for data in (DETAILS, {"results": []})]
         response = self.client.get(self.detail, {"genre": 35})
         for value in ("Moonlight Picnic", "Comedy", "A group plans a picnic.",
                       "TMDb 7.6/10", "/picnic.jpg", f"{self.browse}?genre=35"):
             self.assertContains(response, value)
         self.assertNotContains(response, "private-test-value")
-        connection.request.assert_called_once_with(
-            "GET", "/3/movie/1?language=en-US",
-            headers={"Authorization": "Bearer private-test-value", "Accept": "application/json"},
-        )
+        headers = {"Authorization": "Bearer private-test-value", "Accept": "application/json"}
+        self.assertEqual(connection.request.call_args_list, [
+            call("GET", "/3/movie/1?language=en-US", headers=headers),
+            call("GET", "/3/movie/1/recommendations?language=en-US", headers=headers),
+        ])
 
     @patch("movies.tmdb._get_payload")
     def test_details_handle_missing_fields_missing_movie_and_service_error(self, fetch):
         self.sign_in()
         fetch.side_effect = [
             {**DETAILS, "poster_path": None, "overview": None, "vote_average": 0, "vote_count": 0},
+            {"results": []},
             tmdb.TMDbNotFound(),
             {"id": 1, "title": "Malformed detail"},
         ]

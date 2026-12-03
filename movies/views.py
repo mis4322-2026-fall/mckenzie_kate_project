@@ -17,6 +17,11 @@ from . import tmdb
 from .genres import discover_genre_page, get_genre_choices
 
 
+class MovieSearchForm(forms.Form):
+    q = forms.CharField(max_length=200, error_messages={"required": "Enter a movie title."})
+    page = forms.IntegerField(required=False, min_value=1, max_value=tmdb.DISCOVER_PAGE_LIMIT)
+
+
 @require_safe
 def welcome(request):
     context = {}
@@ -139,9 +144,42 @@ def browse(request):
 
 @login_required
 @require_safe
+def movie_search(request):
+    form = MovieSearchForm(request.GET)
+    context = {"search_title": request.GET.get("q", "")[:200]}
+    status = 200
+    if not form.is_valid():
+        context["error"] = next(iter(form.errors.values()))[0]
+        status = 400
+    else:
+        query = form.cleaned_data["q"]
+        page = form.cleaned_data["page"] or 1
+        context.update(search_title=query, page=page, selection=urlencode({"q": query, "page": page}))
+        try:
+            movies, has_more = tmdb.search_movies(query, page=page)
+            context["movies"] = [movie_display(movie) for movie in movies]
+            if has_more:
+                context["next_query"] = urlencode({"q": query, "page": page + 1})
+        except tmdb.TMDbError:
+            context["error"] = "Movie search is temporarily unavailable. Please try again."
+            status = 503
+        if page > 1:
+            context["previous_query"] = urlencode({"q": query, "page": page - 1})
+    return render(request, "movies/search.html", context, status=status)
+
+
+@login_required
+@require_safe
 def movie_detail(request, tmdb_id):
     selection = urlencode({"genre": request.GET.getlist("genre")}, doseq=True)
     context = {"selection": selection}
+    search = MovieSearchForm(request.GET)
+    if "q" in request.GET and search.is_valid():
+        query = search.cleaned_data["q"]
+        context.update(
+            search_title=query,
+            search_selection=urlencode({"q": query, "page": search.cleaned_data["page"] or 1}),
+        )
     status = 200
     try:
         if tmdb_id == 0:
@@ -157,6 +195,12 @@ def movie_detail(request, tmdb_id):
     except tmdb.TMDbError:
         context["error"] = "Movie details are temporarily unavailable. Please try again later."
         status = 503
+    else:
+        try:
+            recommended = tmdb.get_movie_recommendations(tmdb_id)
+            context["recommendations"] = [movie_display(movie) for movie in recommended]
+        except tmdb.TMDbError:
+            context["recommendation_error"] = "Related movies are temporarily unavailable. Try again later."
     return render(request, "movies/detail.html", context, status=status)
 
 

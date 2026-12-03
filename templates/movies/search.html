@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Search Results | Movie Finder{% endblock %}
+{% block content %}
+<h1>Search Results</h1>
+{% if error %}
+  <p class="movie-error" role="alert">{{ error }}</p>
+{% elif movies %}
+  <p class="movie-muted">Movies matching “{{ search_title }}”</p>
+  <div class="movie-grid">{% include "movies/cards.html" %}</div>
+{% else %}
+  <p class="movie-muted">No movies matched “{{ search_title }}” on this page. Try another title.</p>
+{% endif %}
+{% if previous_query or next_query %}
+  <nav class="search-pagination" aria-label="Search results pages">
+    {% if previous_query %}<a class="button" href="?{{ previous_query }}">Previous</a>{% endif %}
+    <span class="movie-muted">Page {{ page }}</span>
+    {% if next_query %}<a class="button" href="?{{ next_query }}">Next</a>{% endif %}
+  </nav>
+{% endif %}
+{% include "movies/credits.html" %}
+<script src="{% static 'movies/browse.js' %}" defer></script>
+{% endblock %}

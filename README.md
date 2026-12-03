@@ -1,8 +1,8 @@
 # Movie Finder
 
-Movie Finder shows popular movies and the TMDb genre catalog on Home. Sign in to spin Movie Roulette, browse by genre, or open movie details. Accounts and sessions use SQLite, and logout uses a CSRF-protected POST.
+Movie Finder shows popular movies and the TMDb genre catalog on Home. Sign in to search by title, browse by genre, spin Movie Roulette, or open movie details and related recommendations. Accounts and sessions use SQLite, and logout uses a CSRF-protected POST.
 
-The Deliverable 4 checkpoint covers these workflows. Create local accounts with `create_demo_user`. Self-registration, title search, recommendations, and private watchlists are future increments in the system design.
+Create local accounts with `create_demo_user`. Self-registration and private watchlists remain planned in the system design.
 
 ## macOS / Linux
 
@@ -29,6 +29,12 @@ py -3.14 -m venv .venv
 The account command creates an ordinary user and prompts for a password twice without displaying it. Choose a fictional username and a unique password; no credentials ship with the project. Optional admin access can be created with `manage.py createsuperuser` using the same interpreter.
 
 Open http://127.0.0.1:8000/. With TMDb configured, Home displays a movie backdrop, six popular movie cards, and genre links. Open a movie card or a genre link and sign in when prompted. On **Browse by Genre**, select Comedy, add Family, and watch the results update automatically. **Load More** appends the next page. **Clear All** restores page one of popular movies. Genre changes require JavaScript. Log out and revisit http://127.0.0.1:8000/movies/browse/ to see the login restriction. Stop the server with Ctrl+C. SQLite data remains in ignored `db.sqlite3`.
+
+## Title search and related movies
+
+Sign in and use **Search movies** in the header on Home, Browse by Genre, search results, or movie details. Enter a full or partial title such as **Batman**. The results show posters, titles, release years, and TMDb ratings when available. Use the release year to distinguish identical titles and **Next** or **Previous** to move through results while keeping your search.
+
+Choose a result and scroll below its details to **You Might Also Like**. Each card opens that movie’s details, and **Search Results** returns to your original query and page. TMDb supplies the first page of recommendations for the selected movie. Movie Finder removes repeat IDs and the selected movie. The details remain readable if related movies are unavailable. Search and recommendations work with standard page navigation.
 
 ## Movie Roulette
 

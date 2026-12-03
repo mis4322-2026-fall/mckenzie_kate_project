@@ -185,3 +185,40 @@ Explain how the authenticated browser request reaches Django, how Django filters
 ### Open issues
 
 Kate approved the Movie Roulette functionality and website design for the Deliverable 4 checkpoint on December 2, 2026. Self-registration, title search, recommendations, and private watchlists remain planned. Trailers are outside the approved scope.
+
+## INC-03 and INC-04: Title search and related movies
+
+### Requirements
+
+FR-10 and the search and recommendation portions of FR-01, FR-04, FR-09, and FR-12. This increment covers AC-19, AC-20, AC-21, AC-23, and AC-36, with evidence for the applicable portions of AC-01, AC-03, AC-07, AC-08, AC-17, AC-28, AC-40, AC-41, and AC-43.
+
+### Changes
+
+Signed-in pages, including Home, have a compact title search in the header. Django trims and validates the query, passes it to TMDb movie search, and shows one page of matching movie cards at a time. Search and return links preserve the query and page. The same title can appear on different cards and each links by its specific TMDb ID. Search reuses Browse by Genre’s poster grid and fallback behavior.
+
+The protected details view asks TMDb for the first page of recommendations for the selected ID. Django keeps TMDb’s order, removes the selected movie and repeated IDs, and shows the rest below the details. A failed or empty recommendations response leaves the existing details available. This inline section replaces the separate recommendations page in the earlier system design. Search and recommendations were delivered together after Browse by Genre and Movie Roulette. The submitted proposal is unchanged.
+
+### How to run and demonstrate
+
+Configure TMDb and start the local server as described in the README. Sign in, search for **Batman**, and compare the release years and links for different movies with that title. Use **Next** and **Previous**, choose the 1989 movie, and open a card from **You Might Also Like**. Follow **Search Results** to return to the original query and page. Submit a blank title and a made-up title to show the two messages. Log out and revisit the search or a movie’s detail URL to show the login redirect.
+
+### Checks and actual results
+
+December 3, 2026. Before edits, local `main` had a clean working tree and GitHub `main` matched the Movie Roulette commit `640c68a`.
+
+| Check | Actual result |
+|---|---|
+| Django automated suite | All 37 passed, including 7 new tests and updated details fixtures. Coverage includes full and partial titles, blank and unknown titles, same-title IDs, navigation, related cards, duplicate and original ID exclusion, empty recommendations, API failures, missing poster/year/rating, anonymous access and pagination. |
+| Django and repository checks | System check found no issues, migration consistency found no changes, and the applied-migrations, dependency and diff checks passed. |
+| Live TMDb and headless Chrome | TMDb returned 19 genres and 20 popular movies in the connectivity check. Chrome submitted partial `Batman` and full `Back to the Future` searches, distinguished identical Batman titles, navigated Next and Previous without losing the query, and opened Batman (1989, ID 268). A live recommendation poster loaded and opened its movie’s details. The return link restored the original search. |
+| Browser validation and layout | Chrome verified the signed-out search redirect, blank-title prompt, live no-results message, broken-poster placeholder, and the two-column results grid at 390 px with no horizontal overflow. |
+| Live Browse by Genre regression | The Comedy link preselected its filter, adding Family updated in place, Load More appended unique results, and Clear All restored popular page one even after a delayed response. Home and Browse had no horizontal overflow at 390 px. |
+| Live Movie Roulette regression | Two spins selected different movies, the winning poster matched the title and details link, the image loaded, and details opened. Chrome also passed signed-out gating, simulated service failure and retry, reduced motion, broken images, and session expiry. |
+
+### Student explanation
+
+Pending. Explain how a title travels from the header to Django and TMDb, why the card carries a TMDb movie ID, and how the details page continues to display if the recommendations request fails.
+
+### Open issues
+
+Recommendations show the first TMDb response page, and search availability and match order depend on TMDb. Self-registration and private watchlists remain pending, including the related portions of AC-01 and AC-17. The submitted proposal retains those requirements.

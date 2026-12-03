@@ -18,12 +18,43 @@ button, .button, a { -webkit-tap-highlight-color: transparent; }
 .brand-mark { border: 1px solid #ffffff50; border-radius: 9px; width: 35px; height: 35px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; letter-spacing: -2px; }
 .brand-mark span { color: #a5b9ef; }
 .site-header nav { display: flex; gap: 26px; align-items: center; font-size: .88rem; }
-.site-header nav form { margin: 0; }
 .site-header nav a { text-decoration: none; }
 .nav-link { display: flex; gap: 14px; align-items: center; }
 button, .button { border: 1px solid transparent; border-radius: 10px; padding: 12px 22px; background: #10234b; color: white; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 16px; transition: background .18s ease, box-shadow .18s ease; }
 button:hover, .button:hover { background: #1b3568; box-shadow: 0 5px 20px #02091725; }
 .nav-button { border-color: #ffffff30; background: #ffffff08; padding: 8px 18px; font-size: .85rem; }
+.header-actions { display: flex; flex: 0 1 420px; align-items: center; justify-content: flex-end; gap: 16px; min-width: 0; margin-left: auto; }
+.header-actions form { margin: 0; }
+.header-actions .nav-button { white-space: nowrap; }
+.header-search {
+  display: flex;
+  flex: 1 1 240px;
+  max-width: 300px;
+  min-width: 0;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid #324b72;
+  border-radius: 10px;
+  background: #070f24;
+}
+.header-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: .88rem;
+}
+.header-search input::placeholder { color: var(--muted); }
+.header-search button { padding: 5px 10px; border-radius: 6px; font-size: .85rem; }
+@media (max-width: 760px) {
+  .header-inner:has(.header-actions) { flex-wrap: wrap; padding-block: 12px; gap: 10px; }
+  .header-actions { flex-basis: 100%; gap: 10px; }
+  .header-search { max-width: none; }
+  .header-search input { font-size: 16px; }
+}
 :focus-visible { outline: 3px solid #8bb9ff; outline-offset: 4px; }
 .skip-link { position: fixed; top: 8px; left: 8px; transform: translateY(-160%); z-index: 10; padding: 8px 16px; background: white; color: #10234b; }
 .skip-link:focus { transform: none; }
@@ -181,6 +212,9 @@ input::placeholder { color: #657084; }
 }
 .movie-detail .movie-poster { border: 1px solid #253650; border-radius: 14px; }
 .movie-detail h2 { margin-top: 20px; font-size: 1.12rem; }
+.related-movies { margin-top: 32px; }
+.related-movies h2 { margin-bottom: 14px; }
+.search-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 20px; }
 .movie-credits {
   display: flex;
   flex-wrap: wrap;

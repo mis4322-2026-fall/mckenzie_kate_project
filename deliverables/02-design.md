@@ -4,7 +4,7 @@
 
 **Student:** Kate McKenzie · **Proposal:** [01-proposal.md](01-proposal.md), November 11, 2026.
 
-The Deliverable 4 checkpoint implements Django session authentication, public Home and the protected dashboard, popular movies, Browse by Genre, movie details, and Movie Roulette. SQLite currently stores Django accounts and sessions. The diagrams and requirement tables also describe the planned self-registration, title search, recommendations, and private watchlist workflows. See the [build log](04-build-log.md) for implementation evidence.
+The Deliverable 4 checkpoint implemented Django session authentication, public Home and the protected dashboard, popular movies, Browse by Genre, movie details, and Movie Roulette. The December 3 increment adds title search and related recommendations. SQLite currently stores Django accounts and sessions. The diagrams and requirement tables also describe planned self-registration and private watchlist workflows. See the [build log](04-build-log.md) for implementation evidence.
 
 Movie Finder helps users choose movies and save them to private watchlists. **Scope change:** TMDb replaces the original CSV/local movie catalog. SQLite stores accounts and saved entries. Genre browsing matches ALL selected genres. Registration, popular movies, posters and watchlists are required. Rating/runtime/year filters, trailers, streaming, personal ratings and custom/personalized recommendations are excluded.
 
@@ -97,12 +97,11 @@ Welcome, registration and login are public; all other pages require login. GET r
 | FR-08, FR-04 | `/accounts/register/` | GET/POST register | Unique username; valid matching passwords | `registration/register.html`; errors or automatic login/dashboard |
 | FR-01, FR-04, FR-09 | `/accounts/login/` | GET/POST login | Valid credentials | `registration/login.html`; dashboard/error |
 | FR-01 | `/accounts/logout/` | POST logout | Session/CSRF | Welcome; session ended |
-| FR-09, FR-12 | `/dashboard/` | GET popular movies | API response | `dashboard.html`; cards/navigation |
-| FR-10, FR-04 | `/movies/search/?q=...` | GET search | Trim; nonblank, max 200 characters | `movies/search.html`; results/message |
+| FR-09, FR-12 | `/dashboard/` | GET popular movies | API response | Shared `welcome.html`; cards and authenticated navigation with title search |
+| FR-01, FR-10, FR-04, FR-12 | `/movies/search/?q=...&page=...` | GET search from authenticated header | Trimmed title, 1–200 characters; optional page 1–500 | `movies/search.html`; poster grid, paginated results or message |
 | FR-16, FR-04 | `/movies/browse/?genre=...` | GET browse | Repeated `genre` values; validate every ID against the cached TMDb catalog; ALL matching | `movies/browse.html`; results/message |
 | FR-01, FR-11, FR-04 | `/movies/roulette/spin/` | Asynchronous GET from Home | Signed-in session; optional positive previous TMDb ID | JSON with selected movie and reel posters, or an error for the section |
-| FR-03, FR-12 | `/movies/<tmdb_id>/` | GET details | Valid movie ID | `movies/detail.html`; fields, Save/related controls |
-| FR-10 | `/movies/<tmdb_id>/recommendations/` | GET related movies | Valid ID | `movies/recommendations.html` |
+| FR-01, FR-03, FR-10, FR-12 | `/movies/<tmdb_id>/` | GET details and related movies | Valid TMDb movie ID | `movies/detail.html`; detail fields and inline recommendations. Save control planned |
 | FR-06, FR-01 | `/watchlist/` | GET saved movies | Current owner only | `watchlist/list.html` |
 | FR-06, FR-04 | `/watchlist/add/` | POST save | CSRF; server-valid movie/title | Redirect with saved/error feedback |
 | FR-06, FR-01 | `/watchlist/<entry_id>/remove/` | POST remove | CSRF; entry belongs to user | Remove/redirect or not-found |
@@ -141,7 +140,7 @@ flowchart TD
     WF_session --> WF_home --> WF_choice
 
     subgraph Discovery["2. Movie discovery and details"]
-        WF_search["Search Movies<br/>Enter title"]
+        WF_search["Search Movies from header<br/>Enter full or partial title"]
         WF_browse["Browse Genres<br/>Update selection automatically"]
         WF_genres["Read official genre catalog<br/>Refresh from TMDb on cache miss"]
         WF_genre_valid{"Catalog available<br/>and every ID valid?"}
@@ -158,7 +157,7 @@ flowchart TD
         WF_details["Movie Details<br/>Poster or placeholder, title,<br/>genres, rating and description"]
         WF_next{"Choose next action"}
         WF_save["Save to my watchlist<br/>Prevent duplicate saves"]
-        WF_related["TMDb recommendations<br/>Continue results and details flow"]
+        WF_related["You Might Also Like below details<br/>Open another movie when available"]
         WF_back(["Return to dashboard"])
 
         WF_search --> WF_request
@@ -176,7 +175,7 @@ flowchart TD
         WF_found -->|"Yes"| WF_results
         WF_results --> WF_details --> WF_next
         WF_next -->|"Save movie"| WF_save
-        WF_next -->|"Related movies"| WF_related
+        WF_details --> WF_related
         WF_next -->|"Home"| WF_back
     end
 
@@ -262,6 +261,12 @@ Movie Roulette sits below Popular Movies and above Explore by Genre. Its initial
 For each authenticated spin, Django uses the cached genre catalog to sample two distinct genre IDs and two distinct page numbers from 1–5. It requests one Discover Movies page per genre, with adult movies excluded and the primary release date limited to today. Django verifies adult flags and release dates, deduplicates TMDb IDs, and removes the previous movie ID supplied by the browser. It caches discovery pages for five minutes by date, genre and page. The selected movie and surrounding posters come from this sampled pool. Empty pools and TMDb failures produce retry messages.
 
 The browser sends one asynchronous request at a time. It positions the returned movie at the center of the reel after a 2.5-second deceleration, or immediately after the response when the browser requests reduced motion. The same result supplies the inline title, release year, rating, genres, description and details link. The browser keeps the previous ID in memory for the current page visit. Database tables are unnecessary for spins.
+
+### Title search and recommendations
+
+The authenticated header submits a title by GET to Django. Django validates the title and page before calling TMDb’s `/3/search/movie`. The results reuse the Browse by Genre poster grid and display TMDb’s match order, using movie IDs in card links and release years to help distinguish identical titles. Next and Previous carry the query between pages, up to TMDb’s page limit. Search-origin details links carry the query and page for the return link. [TMDb Movie Search](https://developer.themoviedb.org/reference/search-movie)
+
+After Django loads the selected movie’s details, it requests the first page from `/3/movie/{movie_id}/recommendations`. It removes the selected ID and duplicate IDs, then renders the remaining cards beneath the details in TMDb order. Empty and failed recommendations each have their own message, and the details return normally in either case. The protected details route replaces the separate recommendations page anticipated in an earlier design. Search and recommendations were delivered together after Browse by Genre and Movie Roulette, completing the corresponding parts of INC-03 and INC-04. [TMDb Movie Recommendations](https://developer.themoviedb.org/reference/movie-recommendations)
 
 ## 8. Outputs and business rules
 

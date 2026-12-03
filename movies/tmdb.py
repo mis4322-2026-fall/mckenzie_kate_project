@@ -137,6 +137,25 @@ def get_movie_details(movie_id, *, language="en-US"):
     return movie
 
 
+def search_movies(query, *, page=1, language="en-US"):
+    """Return one page of title matches and whether another page is available."""
+    payload = _get_payload(
+        "/3/search/movie", query=query, include_adult="false", language=language, page=page,
+    )
+    movies = _records(payload, "results", "title")
+    return movies, _has_next_page(payload, movies, page)
+
+
+def get_movie_recommendations(movie_id, *, language="en-US"):
+    """Return distinct related movies from the first page in TMDb order."""
+    movies = _get_records(f"/3/movie/{movie_id}/recommendations", "results", "title", language=language)
+    related = {}
+    for movie in movies:
+        if movie["id"] != movie_id:
+            related.setdefault(movie["id"], movie)
+    return list(related.values())
+
+
 def discover_movies_with_genres(genre_ids, *, language="en-US", page=1):
     """Return matching movies from one page, using TMDb's comma-separated AND filter."""
     movies, _ = discover_movies_page(genre_ids, language=language, page=page)

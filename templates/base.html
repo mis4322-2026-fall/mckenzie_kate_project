@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'movies/style.css' %}?v=20261202-3">
+  <link rel="stylesheet" href="{% static 'movies/style.css' %}?v=20261203">
 </head>
 <body class="{% block body_class %}app-page{% endblock %}">
 <a class="skip-link" href="#main-content">Skip to content</a>
@@ -20,11 +20,25 @@
     {% with page=request.resolver_match.url_name %}
       <a href="{% url 'welcome' %}"{% if page == 'welcome' or page == 'dashboard' %} aria-current="page"{% endif %}>Home</a>
       <a href="{% url 'browse' %}"{% if page == 'browse' %} aria-current="page"{% endif %}>Browse by Genre</a>
+      {% comment %}Place the future My Watchlist link here.{% endcomment %}
     {% endwith %}
-    {% if user.is_authenticated %}
-      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="nav-button" type="submit">Log Out</button></form>
-    {% else %}<a class="nav-link" href="{% url 'login' %}">Log in <span aria-hidden="true">↗</span></a>{% endif %}
+    {% if not user.is_authenticated %}
+      <a class="nav-link" href="{% url 'login' %}">Log in <span aria-hidden="true">↗</span></a>
+    {% endif %}
   </nav>
+  {% if user.is_authenticated %}
+    <div class="header-actions">
+      <form class="header-search" role="search" method="get" action="{% url 'movie_search' %}">
+        <label class="visually-hidden" for="movie-title-search">Movie title</label>
+        <input id="movie-title-search" type="search" name="q" maxlength="200" placeholder="Search movies" value="{{ search_title|default:'' }}">
+        <button type="submit">Search</button>
+      </form>
+      <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button class="nav-button" type="submit">Log Out</button>
+      </form>
+    </div>
+  {% endif %}
 </div>
 </header>
 <main id="main-content" class="{% block main_class %}app-main{% endblock %}">{% block content %}{% endblock %}</main>
